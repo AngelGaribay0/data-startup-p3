@@ -19,7 +19,7 @@ El almacenamiento de datos se estructuró bajo el patrón de **Data Lake** desac
 
 ---
 
-## 2. Reporte Cuantitativo de Preprocesamiento y Limpieza (Analítica)[cite: 9, 17, 31]
+## 2. Reporte Cuantitativo de Preprocesamiento y Limpieza (Analítica)
 
 Durante la fase de limpieza en el notebook `01_eda_y_limpieza.ipynb`, se identificaron y subsanaron los 5 tipos de error sembrados:
 

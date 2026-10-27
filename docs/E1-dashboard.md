@@ -3,7 +3,6 @@
 **Asignaturas:** Analítica de Datos (IAD-2403) & Cómputo en la Nube (IAD-2408) 
 **Integrantes:** Garibay Hernández Ángel Eduardo | De La Cruz Ibañez Samanta Vanessa  
 **Fecha:** Octubre 2026 
-
 ---
 
 ## 1. Arquitectura de Almacenamiento en AWS S3
@@ -18,7 +17,6 @@ El almacenamiento de datos se estructuró bajo el patrón de **Data Lake** desac
 * La consola y operaciones se manejan con un usuario individual de IAM sin privilegios de cuenta raíz, manteniendo la alerta de presupuesto activa en AWS Budgets.
 
 ---
-
 ## 2. Reporte Cuantitativo de Preprocesamiento y Limpieza (Analítica)
 
 Durante la fase de limpieza en el notebook `01_eda_y_limpieza.ipynb`, se identificaron y subsanaron los 5 tipos de error sembrados:
@@ -33,7 +31,6 @@ Durante la fase de limpieza en el notebook `01_eda_y_limpieza.ipynb`, se identif
 | **Coherencia lógica de cálculo** | Total dataset | Recálculo de `total = unidades * precio_unitario` para asegurar integridad. |
 
 ---
-
 ## 3. Indicadores Estratégicos (KPIs)
 
 1. **Ventas Totales del Periodo:** $3,929,171.00 MXN.
@@ -42,7 +39,6 @@ Durante la fase de limpieza en el notebook `01_eda_y_limpieza.ipynb`, se identif
 4. **Variación Última Semana:** Métrica de variación calculada contra el cierre anterior para alertar fluctuaciones bruscas de rotación.
 
 ---
-
 ## 4. Análisis Espectral con Transformada Rápida de Fourier (FFT)
 
 Se aplicó la Transformada de Fourier discreta (`np.fft.rfft`) sobre la serie temporal de ventas diarias centradas:
@@ -51,7 +47,6 @@ Se aplicó la Transformada de Fourier discreta (`np.fft.rfft`) sobre la serie te
 * **Relevancia operativa:** La tienda no puede distribuir sus pedidos de manera uniforme a lo largo del mes; los aprovisionamientos deben sincronizarse con los picos de frecuencia detectados.
 
 ---
-
 ## 5. Visualizaciones de Hallazgo y Decisiones de Negocio
 
 1. **Líneas (Tendencia):** *"Crecimiento sostenido: Las ventas muestran tendencia positiva y picos quincenales constantes"*.
@@ -67,7 +62,6 @@ Se aplicó la Transformada de Fourier discreta (`np.fft.rfft`) sobre la serie te
 3. **Redistribución física del punto de venta:** Reasignar el 25% del espacio de exhibición a las 3 categorías con mayor aportación de margen.
 
 ---
-
 ## 6. Evidencia Visual del Despliegue
 
 ![Panel de Indicadores](dashboard_kpis.png)

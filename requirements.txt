@@ -1,0 +1,11 @@
+pandas
+numpy
+matplotlib
+seaborn
+streamlit
+boto3
+python-dotenv
+fastapi
+uvicorn
+python-multipart
+pytest

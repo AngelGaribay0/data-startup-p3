@@ -8,4 +8,9 @@ python-dotenv
 fastapi
 uvicorn
 python-multipart
+psycopg2-binary
+scikit-learn
 pytest
+httpx
+# Opcional: verificación cruzada de ADF/ACF/PACF en el notebook de E2
+statsmodels

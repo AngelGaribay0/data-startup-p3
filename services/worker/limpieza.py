@@ -110,7 +110,8 @@ def limpiar_datos_ventas(df: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
     mediana_prod = (
         df_clean[~mask_atipicos & unidades.notna()].groupby("producto")["unidades"].median()
     )
-    reemplazo = df_clean["producto"].map(mediana_prod).fillna(0)
+    # Sin otros tickets del mismo producto en el corte, se usa 1 pieza (el ticket típico del local)
+    reemplazo = df_clean["producto"].map(mediana_prod).fillna(1)
     df_clean.loc[mask_atipicos | unidades.isna(), "unidades"] = reemplazo
     df_clean["unidades"] = df_clean["unidades"].round().astype(int)
 

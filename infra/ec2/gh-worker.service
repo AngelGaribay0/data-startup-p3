@@ -1,0 +1,15 @@
+[Unit]
+Description=Gamer House Colima - Worker de limpieza (SQS -> RDS -> S3 clean/)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=ec2-user
+WorkingDirectory=/opt/gamer-house/services/worker
+EnvironmentFile=/opt/gamer-house/.env
+ExecStart=/opt/gamer-house/.venv/bin/python worker.py
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,15 @@
+[Unit]
+Description=Gamer House Colima - Tablero empresarial (Streamlit)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=ec2-user
+WorkingDirectory=/opt/gamer-house
+EnvironmentFile=/opt/gamer-house/.env
+ExecStart=/opt/gamer-house/.venv/bin/streamlit run services/tablero/app.py --server.port 8501 --server.address 0.0.0.0 --server.headless true
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

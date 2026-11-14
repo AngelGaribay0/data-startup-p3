@@ -1,0 +1,11 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "SoloLaVmPuedeAsumirElRolDelWorker",
+      "Effect": "Allow",
+      "Principal": { "AWS": "arn:aws:iam::CUENTA:role/gamer-house-vm-role" },
+      "Action": "sts:AssumeRole"
+    }
+  ]
+}

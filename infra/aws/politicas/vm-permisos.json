@@ -1,0 +1,29 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ApiIngestaEscribeSoloRaw",
+      "Effect": "Allow",
+      "Action": "s3:PutObject",
+      "Resource": "arn:aws:s3:::BUCKET/raw/*"
+    },
+    {
+      "Sid": "ApiIngestaPublicaEnLaCola",
+      "Effect": "Allow",
+      "Action": ["sqs:SendMessage", "sqs:GetQueueAttributes"],
+      "Resource": "arn:aws:sqs:REGION:CUENTA:COLA"
+    },
+    {
+      "Sid": "TableroLeeSoloClean",
+      "Effect": "Allow",
+      "Action": "s3:GetObject",
+      "Resource": "arn:aws:s3:::BUCKET/clean/*"
+    },
+    {
+      "Sid": "WorkerCambiaASuRolDeMinimoPrivilegio",
+      "Effect": "Allow",
+      "Action": "sts:AssumeRole",
+      "Resource": "arn:aws:iam::CUENTA:role/gamer-house-worker-role"
+    }
+  ]
+}

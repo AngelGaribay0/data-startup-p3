@@ -13,6 +13,8 @@ Cumple con los criterios de la Rúbrica E1 (Cómputo en la Nube + Analítica de 
   4. Dispersión (horas de taller vs ganancia neta por ticket)
   5. Análisis espectral con FFT (ciclos de 7 y 15 días)
   6. Barras horizontales (ganancia neta acumulada por producto/servicio)
+- Tablero v2 (E2): línea de tendencia de la regresión por mínimos cuadrados y descomposición de la serie
+  (tendencia + estacionalidad semanal + residuo), calculadas con services/modelos/series.py.
 - 3 recomendaciones de negocio escritas para el dueño de Gamer House Colima.
 
 Ejecutar desde la raíz del repositorio:  streamlit run services/tablero/app.py
@@ -29,6 +31,9 @@ import seaborn as sns
 import streamlit as st
 
 RAIZ = Path(__file__).resolve().parents[2]
+import sys  # noqa: E402
+sys.path.insert(0, str(RAIZ / "services" / "modelos"))
+from series import ajustar_regresion, descomposicion_clasica  # noqa: E402
 
 try:  # Carga .env de la raíz del repositorio (excluido en .gitignore)
     from dotenv import load_dotenv
@@ -56,13 +61,17 @@ def plural_dia(i: int) -> str:
 
 
 def mxn(valor: float) -> str:
-    return f"${valor:,.0f}"
+    return f"-${abs(valor):,.0f}" if valor < 0 else f"${valor:,.0f}"
+
+
+def mxn_signo(valor: float) -> str:
+    return ("+" if valor >= 0 else "") + mxn(valor)
 
 
 # ==============================================================================
 # 1. CARGA DESDE AWS S3 (ZONA clean/) SIN CREDENCIALES EN EL CÓDIGO
 # ==============================================================================
-@st.cache_data(ttl=300)
+@st.cache_data(ttl=60)  # 1 minuto: un CSV nuevo aparece en el tablero en menos de 5 minutos
 def cargar_datos_clean():
     """
     Lee s3://<bucket>/clean/ventas_gamer_house_clean.csv usando las variables de entorno
@@ -130,12 +139,13 @@ if df_f.empty:
 
 st.sidebar.markdown("---")
 st.sidebar.subheader("🧹 Auditoría de Limpieza (`raw/` → `clean/`)")
-r = reporte_limpieza or {
-    "registros_raw": 7686, "registros_clean": 7656, "duplicados_eliminados": 30,
-    "nulos_imputados": 40, "negativos_corregidos": 15, "atipicos_corregidos": 10,
-    "formato_normalizado": 25, "totales_inconsistentes": 39,
-}
+# Formato del worker: {"ultima_carga": {...}, "acumulado": {...}}; también acepta el formato plano de E1
+_rep = reporte_limpieza or {}
+r = {"registros_raw": 0, "registros_clean": len(df), "duplicados_eliminados": 0, "nulos_imputados": 0,
+     "negativos_corregidos": 0, "atipicos_corregidos": 0, "formato_normalizado": 0, "totales_inconsistentes": 0,
+     **_rep.get("acumulado", _rep if "ultima_carga" not in _rep else {})}
 st.sidebar.markdown(f"""
+**Historial acumulado**
 * **Registros en `raw/`:** `{r['registros_raw']:,}`
 * **Registros limpios en `clean/`:** `{r['registros_clean']:,}`
 * **1. Duplicados eliminados:** `{r['duplicados_eliminados']}` filas
@@ -145,6 +155,12 @@ st.sidebar.markdown(f"""
 * **5. Formato de texto normalizado:** `{r['formato_normalizado']}` registros
 * **Totales mal multiplicados recalculados:** `{r['totales_inconsistentes']}` registros
 """)
+if "ultima_carga" in _rep:
+    u = _rep["ultima_carga"]
+    corregidos = sum(int(u.get(k, 0)) for k in ("duplicados_eliminados", "nulos_imputados", "negativos_corregidos",
+                                                "atipicos_corregidos", "formato_normalizado", "totales_inconsistentes"))
+    st.sidebar.caption(f"🕒 **Última carga:** `{u.get('archivo', '—')}` · {u.get('registros_clean', 0)} ventas, "
+                       f"{corregidos} errores corregidos · {str(u.get('procesado_en', ''))[:16].replace('T', ' ')} UTC")
 
 # ==============================================================================
 # ENCABEZADO Y 4 INDICADORES CLAVE (KPIs)
@@ -205,6 +221,7 @@ efecto_quincena = ((serie_diaria[es_quincena].mean() / serie_diaria[~es_quincena
                    if es_quincena.any() and (~es_quincena).any() else 0.0)
 
 plt.style.use("seaborn-v0_8-whitegrid")
+plt.rcParams["text.parse_math"] = False  # los "$" de los montos no son fórmulas
 c1, c2 = st.columns(2)
 
 # --- 1. Líneas -----------------------------------------------------------------
@@ -281,14 +298,16 @@ with c4:
     else:
         st.subheader("4. ¿Qué relación hay entre las horas de trabajo y la ganancia neta?")
         titulo4 = "Horas de taller vs ganancia neta por categoría"
-    muestra_disp = df_f[df_f["unidades"] > 0].sample(min(800, len(df_activos)), random_state=42)
+    # Muchos tickets comparten exactamente las mismas horas y ganancia: se agrupan y el tamaño = nº de tickets
+    burbujas = (df_activos.groupby(["categoria", "horas_taller", "ganancia_neta_mxn"])
+                .size().rename("tickets").reset_index())
     fig4, ax4 = plt.subplots(figsize=(7.5, 4.2))
-    sns.scatterplot(data=muestra_disp, x="horas_taller", y="ganancia_neta_mxn", hue="categoria",
-                    alpha=0.7, s=45, ax=ax4)
+    sns.scatterplot(data=burbujas, x="horas_taller", y="ganancia_neta_mxn", hue="categoria", size="tickets",
+                    sizes=(25, 450), alpha=0.65, ax=ax4)
     ax4.set_title(titulo4, fontweight="bold", fontsize=10)
     ax4.set_xlabel("Horas de taller del ticket")
     ax4.set_ylabel("Ganancia neta ($ MXN)")
-    ax4.legend(title="Categoría", fontsize=8)
+    ax4.legend(fontsize=7, loc="upper left", bbox_to_anchor=(1.01, 1), borderaxespad=0)
     plt.tight_layout()
     st.pyplot(fig4)
 
@@ -346,6 +365,74 @@ with c6:
     ax6.set_ylabel("")
     plt.tight_layout()
     st.pyplot(fig6)
+
+st.markdown("---")
+
+# ==============================================================================
+# TABLERO v2 (E2): TENDENCIA DE LA REGRESIÓN Y DESCOMPOSICIÓN DE LA SERIE
+# ==============================================================================
+st.header("📈 ¿Hacia dónde van mis ventas? Tendencia y patrón semanal")
+if len(serie_diaria) < 60:
+    st.info("Elige un periodo de al menos 60 días para calcular la tendencia y la descomposición.")
+else:
+    modelo = ajustar_regresion(serie_diaria)
+    coef = modelo.coeficientes()
+    ajuste = modelo.predecir(serie_diaria.index)
+    tendencia_reg = modelo.tendencia(serie_diaria.index)
+    cambio_mes = coef["t_dias"] * 30
+    descomp = descomposicion_clasica(serie_diaria, 7)
+    efecto_dia = descomp.efecto_por_posicion()
+
+    c7, c8 = st.columns(2)
+    with c7:
+        sube = "sube" if cambio_mes >= 0 else "baja"
+        st.subheader(f"7. La regresión dice que tu venta diaria {sube} ≈{mxn(abs(cambio_mes))} MXN cada mes")
+        semana_real = serie_diaria.resample("W").sum()
+        semana_ajuste = ajuste.resample("W").sum()
+        semana_tend = tendencia_reg.resample("W").sum()
+        completas = serie_diaria.resample("W").count() == 7
+        fig7, ax7 = plt.subplots(figsize=(7.5, 4.2))
+        ax7.plot(semana_real[completas], color="#94a3b8", lw=1.2, label="Venta semanal real")
+        ax7.plot(semana_ajuste[completas], color="#059669", lw=1.2, alpha=0.8, label="Ajuste de la regresión")
+        ax7.plot(semana_tend[completas], color="#1d4ed8", lw=2.6, label="Línea de tendencia (mínimos cuadrados)")
+        ax7.set_title(f"Venta semanal con tendencia de {mxn(semana_tend[completas].iloc[0])} a "
+                      f"{mxn(semana_tend[completas].iloc[-1])} MXN", fontweight="bold", fontsize=10)
+        ax7.yaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: mxn(v)))
+        ax7.set_ylabel("$ MXN por semana")
+        ax7.legend(fontsize=8)
+        plt.tight_layout()
+        st.pyplot(fig7)
+
+    with c8:
+        dia_mas, dia_menos = efecto_dia.idxmax(), efecto_dia.idxmin()
+        st.subheader(f"8. El patrón semanal: el {dia_mas.lower()} suma {mxn(efecto_dia.max())} y el "
+                     f"{dia_menos.lower()} resta {mxn(abs(efecto_dia.min()))} frente a un día promedio")
+        fig8, ax8 = plt.subplots(3, 1, figsize=(7.5, 5.6), gridspec_kw={"height_ratios": [1.2, 1, 1]})
+        ax8[0].plot(descomp.observado, color="#cbd5e1", lw=0.6, label="Observado")
+        ax8[0].plot(descomp.tendencia, color="#1d4ed8", lw=1.6, label="Tendencia (media móvil 7 días)")
+        ax8[0].set_title("Descomposición: observado = tendencia + estacionalidad + residuo", fontweight="bold", fontsize=10)
+        ax8[0].legend(fontsize=7, loc="upper left")
+        colores8 = ["#059669" if v >= 0 else "#dc2626" for v in efecto_dia]
+        ax8[1].bar(efecto_dia.index.str[:3], efecto_dia.values, color=colores8)
+        ax8[1].axhline(0, color="black", lw=0.8)
+        ax8[1].set_ylabel("Estacional $", fontsize=8)
+        ax8[2].plot(descomp.residuo, color="#dc2626", lw=0.6)
+        ax8[2].axhline(0, color="black", lw=0.8)
+        ax8[2].set_ylabel("Residuo $", fontsize=8)
+        for a in ax8:
+            a.tick_params(labelsize=7)
+        plt.tight_layout()
+        st.pyplot(fig8)
+
+    st.markdown("**¿Cuánto pesa cada factor en tu venta diaria?** (regresión por mínimos cuadrados, frente a un lunes normal)")
+    factores = pd.DataFrame({
+        "Factor": ["Día de quincena (15, 16, 30, 31 y 1)", "Sábado", "Viernes", "Martes",
+                   "Aguinaldo y Reyes (10 dic – 6 ene)", "Calor y vacaciones (may, jul, ago)", "Cada mes que pasa"],
+        "Efecto en la venta del día": [mxn_signo(v) for v in (
+            coef["quincena"], coef["sábado"], coef["viernes"], coef["martes"],
+            coef["aguinaldo_reyes"], coef["calor_vacaciones"], cambio_mes)],
+    })
+    st.dataframe(factores, hide_index=True, use_container_width=True)
 
 st.markdown("---")
 

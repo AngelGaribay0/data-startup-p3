@@ -19,6 +19,9 @@ Después siembra los errores de captura de mostrador:
 Uso:
     python generar_ventas.py            # escribe data/raw/ y data/clean/ (y la muestra de 100)
     python generar_ventas.py --subir    # además sube raw/ y clean/ al bucket S3 del .env
+    python generar_ventas.py --corte 2026-10-01
+        # crea data/sample/corte_2026-10-01.csv: las ventas de ese día (folios nuevos y algunos errores
+        # de captura) para la demo en vivo de E2: subirlo por la API y verlo limpio en el tablero
 """
 import argparse
 import json
@@ -32,6 +35,9 @@ import pandas as pd
 RAIZ = Path(__file__).resolve().parent
 sys.path.insert(0, str(RAIZ / "services" / "worker"))
 from limpieza import CATALOGO, COLUMNAS, calcular_derivadas, limpiar_datos_ventas  # noqa: E402
+from procesamiento import armar_reporte  # noqa: E402
+
+INICIO, FIN = pd.Timestamp("2025-01-01"), pd.Timestamp("2026-09-30")
 
 RUTA_RAW = RAIZ / "data" / "raw" / "ventas_gamer_house_raw.csv"
 RUTA_CLEAN = RAIZ / "data" / "clean" / "ventas_gamer_house_clean.csv"
@@ -69,12 +75,12 @@ PAGOS_CAROS = [0.25, 0.45, 0.30]  # consolas y estrenos: menos efectivo
 CALIFICACIONES = ([3.0, 4.0, 5.0, 2.0, 1.0], [0.07, 0.30, 0.60, 0.02, 0.01])
 
 
-def generar_tickets(rng: np.random.Generator) -> pd.DataFrame:
-    dias = pd.date_range("2025-01-01", "2026-09-30", freq="D")
+def generar_tickets(rng: np.random.Generator, desde=INICIO, hasta=FIN, primer_folio: int = 1) -> pd.DataFrame:
+    dias = pd.date_range(desde, hasta, freq="D")
     filas = []
     for dia in dias:
-        t = (dia - dias[0]).days
-        tendencia = 1 + 0.25 * t / (len(dias) - 1)
+        t = (dia - INICIO).days
+        tendencia = 1 + 0.25 * t / (FIN - INICIO).days
         quincena = MULT_QUINCENA if dia.day in DIAS_QUINCENA else 1.0
         fiestas = 1.40 if (dia.month == 12 and dia.day >= 10) or (dia.month == 1 and dia.day <= 6) else 1.0
         domingo = dia.weekday() == 6
@@ -101,7 +107,7 @@ def generar_tickets(rng: np.random.Generator) -> pd.DataFrame:
                 })
 
     df = pd.DataFrame(filas).sort_values(["fecha", "hora"]).reset_index(drop=True)
-    df.insert(0, "id_ticket", [f"GH-{i:05d}" for i in range(1, len(df) + 1)])
+    df.insert(0, "id_ticket", [f"GH-{i:05d}" for i in range(primer_folio, primer_folio + len(df))])
     return calcular_derivadas(df)[COLUMNAS]
 
 
@@ -140,10 +146,35 @@ def subir_a_s3(rutas_y_llaves):
         print(f"Subido: s3://{bucket}/{llave}")
 
 
+def generar_corte(fecha: str) -> Path:
+    """Ventas de un día nuevo, con los errores típicos de mostrador, para la demo de punta a punta."""
+    dia = pd.Timestamp(fecha)
+    rng = np.random.default_rng(int(dia.strftime("%Y%m%d")))
+    ultimo = pd.read_csv(RUTA_CLEAN, usecols=["id_ticket"])["id_ticket"].str[3:].astype(int).max() \
+        if RUTA_CLEAN.exists() else 0
+    corte = pd.DataFrame()
+    while len(corte) < 4:  # un día normal trae de 3 a 8 tickets; se asegura que haya con qué demostrar
+        corte = generar_tickets(rng, dia, dia, ultimo + 1)
+    corte["unidades"] = corte["unidades"].astype(float)
+    corte.loc[corte.index[0], "unidades"] = np.nan                                  # no se anotó la cantidad
+    corte.loc[corte.index[1], "producto"] = "  " + corte.loc[corte.index[1], "producto"].lower()  # formato
+    corte.loc[corte.index[2], "total"] = corte.loc[corte.index[2], "total"] * 10    # total mal multiplicado
+    corte = pd.concat([corte, corte.iloc[[3]]], ignore_index=True)                  # nota capturada dos veces
+    ruta = RAIZ / "data" / "sample" / f"corte_{dia.date()}.csv"
+    corte.to_csv(ruta, index=False)
+    print(f"Corte de demo -> {ruta.relative_to(RAIZ)} ({len(corte)} renglones, folios "
+          f"{corte['id_ticket'].iloc[0]} a {corte['id_ticket'].iloc[-2]}, con 4 errores de captura)")
+    return ruta
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--subir", action="store_true", help="Sube raw/ y clean/ al bucket de S3")
+    parser.add_argument("--corte", metavar="AAAA-MM-DD", help="Solo genera el CSV de ventas de ese día para la demo")
     args = parser.parse_args()
+    if args.corte:
+        generar_corte(args.corte)
+        return
 
     rng = np.random.default_rng(1)
     tickets = generar_tickets(rng)
@@ -154,7 +185,8 @@ def main():
         ruta.parent.mkdir(parents=True, exist_ok=True)
     raw.to_csv(RUTA_RAW, index=False)
     clean.to_csv(RUTA_CLEAN, index=False)
-    RUTA_REPORTE.write_text(json.dumps(reporte, indent=2, ensure_ascii=False), encoding="utf-8")
+    reporte_tablero = armar_reporte(reporte, None, len(clean), RUTA_RAW.name)
+    RUTA_REPORTE.write_text(json.dumps(reporte_tablero, indent=2, ensure_ascii=False), encoding="utf-8")
     clean.sample(100, random_state=1).sort_values(["fecha", "hora"]).to_csv(RUTA_MUESTRA, index=False)
 
     dias = pd.to_datetime(clean["fecha"])

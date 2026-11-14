@@ -1,101 +1,101 @@
-fecha,producto,categoria,plataforma,condicion,unidades,precio_unitario,costo_unitario,horas_taller,dias_en_vitrina,canal_contacto,metodo_pago,calificacion_cliente,total,ganancia_neta_mxn
-2026-08-23,Cambio Centro de Carga USB-C Switch,Reparación,Nintendo,Servicio Taller,3,520.0,110.0,5.4,3,WhatsApp del Local,Efectivo,4.8,1560.0,825.0
-2025-08-14,Videojuego Seminuevo PS4/Xbox (Tier A),Videojuego,Multiplataforma,Seminuevo,6,420.0,210.0,0.6,10,Mostrador Local,Transferencia SPEI,4.6,2520.0,1215.0
-2026-04-14,Videojuego Seminuevo Switch (First Party),Videojuego,Nintendo,Seminuevo,1,750.0,480.0,0.1,9,Mostrador Local,Terminal (Clip / MercadoPago),4.8,750.0,262.5
-2026-03-02,Mantenimiento + Metal Liquido PS5,Reparación,Sony,Servicio Taller,0,580.0,130.0,0.0,2,Facebook Marketplace,Efectivo,4.6,0.0,0.0
-2025-06-23,Cable HDMI 2.1 / USB-C + Mica Templada,Accesorio,Multiplataforma,Nuevo,3,180.0,55.0,0.0,10,WhatsApp del Local,Transferencia SPEI,4.4,540.0,375.0
-2025-12-01,Videojuego Seminuevo Switch (First Party),Videojuego,Nintendo,Seminuevo,3,750.0,480.0,0.3,6,WhatsApp del Local,Transferencia SPEI,4.5,2250.0,787.5
-2026-09-03,Diadema Gamer Economica con Microfono,Accesorio,Multiplataforma,Nuevo,4,380.0,180.0,0.0,3,Mostrador Local,Terminal (Clip / MercadoPago),4.6,1520.0,800.0
-2026-02-27,Consola Seminueva Reacondicionada (PS4/Switch/Series S),Consola,Multiplataforma,Seminuevo,1,3350.0,2200.0,1.5,14,Mostrador Local,Terminal (Clip / MercadoPago),4.8,3350.0,1037.5
-2026-08-16,Cambio Joystick Drift Control,Reparación,Multiplataforma,Servicio Taller,12,280.0,65.0,9.6,0,Mostrador Local,Terminal (Clip / MercadoPago),4.8,3360.0,1860.0
-2025-10-08,Videojuego Seminuevo Switch (First Party),Videojuego,Nintendo,Seminuevo,4,750.0,480.0,0.4,1,WhatsApp del Local,Efectivo,4.6,3000.0,1050.0
-2025-06-21,Videojuego Seminuevo Switch (First Party),Videojuego,Nintendo,Seminuevo,3,750.0,480.0,0.3,1,WhatsApp del Local,Efectivo,4.4,2250.0,787.5
-2026-05-30,Mantenimiento + Metal Liquido PS5,Reparación,Sony,Servicio Taller,2,580.0,130.0,3.2,1,WhatsApp del Local,Efectivo,4.5,1160.0,660.0
-2025-12-23,Control Reacondicionado Original PS4/Xbox,Accesorio,Multiplataforma,Seminuevo,4,680.0,380.0,2.0,14,Facebook Marketplace,Efectivo,4.7,2720.0,1050.0
-2026-03-01,Reemplazo Puerto HDMI Consola,Reparación,Multiplataforma,Servicio Taller,2,850.0,160.0,4.4,0,WhatsApp del Local,Efectivo,4.3,1700.0,1050.0
-2026-08-28,Cambio Centro de Carga USB-C Switch,Reparación,Nintendo,Servicio Taller,0,520.0,110.0,0.0,1,WhatsApp del Local,Efectivo,4.5,0.0,0.0
-2026-05-17,Videojuego Estreno Fisico Sellado,Videojuego,Multiplataforma,Nuevo,2,1180.0,820.0,0.0,12,WhatsApp del Local,Efectivo,4.9,2360.0,720.0
-2025-04-04,Cambio Joystick Drift Control,Reparación,Multiplataforma,Servicio Taller,3,280.0,65.0,2.4,0,Mostrador Local,Efectivo,4.7,840.0,465.0
-2025-02-25,Mantenimiento + Pasta Termica Consola,Reparación,Multiplataforma,Servicio Taller,3,350.0,55.0,3.6,3,Mostrador Local,Efectivo,4.8,1050.0,615.0
-2025-10-15,Videojuego Seminuevo PS4/Xbox (Tier A),Videojuego,Multiplataforma,Seminuevo,2,420.0,210.0,0.2,7,Mostrador Local,Efectivo,4.5,840.0,405.0
-2025-07-29,Mantenimiento + Metal Liquido PS5,Reparación,Sony,Servicio Taller,2,580.0,130.0,3.2,4,Mostrador Local,Transferencia SPEI,4.4,1160.0,660.0
-2025-04-08,Cambio Joystick Drift Control,Reparación,Multiplataforma,Servicio Taller,2,280.0,65.0,1.6,1,Mostrador Local,Efectivo,4.8,560.0,310.0
-2026-09-28,Diadema Gamer Economica con Microfono,Accesorio,Multiplataforma,Nuevo,0,380.0,180.0,0.0,8,WhatsApp del Local,Efectivo,4.6,0.0,0.0
-2026-03-16,Diadema Gamer Economica con Microfono,Accesorio,Multiplataforma,Nuevo,3,380.0,180.0,0.0,14,Mostrador Local,Transferencia SPEI,4.6,1140.0,600.0
-2026-03-21,Cambio Joystick Drift Control,Reparación,Multiplataforma,Servicio Taller,5,280.0,65.0,4.0,2,WhatsApp del Local,Transferencia SPEI,4.1,1400.0,775.0
-2026-05-16,Cambio Centro de Carga USB-C Switch,Reparación,Nintendo,Servicio Taller,2,520.0,110.0,3.6,4,Mostrador Local,Transferencia SPEI,4.7,1040.0,550.0
-2026-02-01,Cambio Centro de Carga USB-C Switch,Reparación,Nintendo,Servicio Taller,1,520.0,110.0,1.8,3,Facebook Marketplace,Efectivo,4.4,520.0,275.0
-2026-01-18,Reemplazo Puerto HDMI Consola,Reparación,Multiplataforma,Servicio Taller,2,850.0,160.0,4.4,1,Mostrador Local,Terminal (Clip / MercadoPago),4.7,1700.0,1050.0
-2025-11-11,Cable HDMI 2.1 / USB-C + Mica Templada,Accesorio,Multiplataforma,Nuevo,1,180.0,55.0,0.0,1,WhatsApp del Local,Efectivo,5.0,180.0,125.0
-2025-10-09,Consola Seminueva Reacondicionada (PS4/Switch/Series S),Consola,Multiplataforma,Seminuevo,1,3350.0,2200.0,1.5,1,Mostrador Local,Efectivo,4.6,3350.0,1037.5
-2025-11-15,Videojuego Estreno Fisico Sellado,Videojuego,Multiplataforma,Nuevo,1,1180.0,820.0,0.0,2,Mostrador Local,Efectivo,4.5,1180.0,360.0
-2026-04-07,Mantenimiento + Pasta Termica Consola,Reparación,Multiplataforma,Servicio Taller,1,350.0,55.0,1.2,0,Mostrador Local,Transferencia SPEI,4.5,350.0,205.0
-2025-05-23,Videojuego Seminuevo PS4/Xbox (Tier A),Videojuego,Multiplataforma,Seminuevo,6,420.0,210.0,0.6,13,Mostrador Local,Terminal (Clip / MercadoPago),4.2,2520.0,1215.0
-2026-05-14,Mantenimiento + Metal Liquido PS5,Reparación,Sony,Servicio Taller,1,580.0,130.0,1.6,2,WhatsApp del Local,Transferencia SPEI,4.6,580.0,330.0
-2025-11-11,Cambio Centro de Carga USB-C Switch,Reparación,Nintendo,Servicio Taller,0,520.0,110.0,0.0,1,WhatsApp del Local,Terminal (Clip / MercadoPago),4.5,0.0,0.0
-2026-04-18,Control Reacondicionado Original PS4/Xbox,Accesorio,Multiplataforma,Seminuevo,1,680.0,380.0,0.5,5,WhatsApp del Local,Efectivo,5.0,680.0,262.5
-2026-07-19,Cambio Centro de Carga USB-C Switch,Reparación,Nintendo,Servicio Taller,5,520.0,110.0,9.0,1,Mostrador Local,Terminal (Clip / MercadoPago),4.4,2600.0,1375.0
-2025-03-08,Mantenimiento + Pasta Termica Consola,Reparación,Multiplataforma,Servicio Taller,2,350.0,55.0,2.4,3,Mostrador Local,Efectivo,4.3,700.0,410.0
-2025-04-13,Reemplazo Puerto HDMI Consola,Reparación,Multiplataforma,Servicio Taller,1,850.0,160.0,2.2,3,Facebook Marketplace,Transferencia SPEI,4.7,850.0,525.0
-2026-01-12,Reemplazo Puerto HDMI Consola,Reparación,Multiplataforma,Servicio Taller,0,850.0,160.0,0.0,3,Facebook Marketplace,Transferencia SPEI,4.8,0.0,0.0
-2025-06-20,Videojuego Seminuevo Switch (First Party),Videojuego,Nintendo,Seminuevo,3,750.0,480.0,0.3,10,Mostrador Local,Efectivo,4.5,2250.0,787.5
-2025-09-11,Videojuego Seminuevo PS4/Xbox (Tier A),Videojuego,Multiplataforma,Seminuevo,1,420.0,210.0,0.1,4,Mostrador Local,Transferencia SPEI,5.0,420.0,202.5
-2025-07-13,Videojuego Seminuevo PS4/Xbox (Tier A),Videojuego,Multiplataforma,Seminuevo,5,420.0,210.0,0.5,13,Facebook Marketplace,Terminal (Clip / MercadoPago),4.5,2100.0,1012.5
-2025-11-05,Cable HDMI 2.1 / USB-C + Mica Templada,Accesorio,Multiplataforma,Nuevo,4,180.0,55.0,0.0,5,Mostrador Local,Terminal (Clip / MercadoPago),4.6,720.0,500.0
-2025-06-12,Cambio Centro de Carga USB-C Switch,Reparación,Nintendo,Servicio Taller,0,520.0,110.0,0.0,3,Mostrador Local,Efectivo,4.7,0.0,0.0
-2025-11-29,Cable HDMI 2.1 / USB-C + Mica Templada,Accesorio,Multiplataforma,Nuevo,6,180.0,55.0,0.0,11,WhatsApp del Local,Transferencia SPEI,4.6,1080.0,750.0
-2025-06-15,Control Reacondicionado Original PS4/Xbox,Accesorio,Multiplataforma,Seminuevo,3,680.0,380.0,1.5,9,Mostrador Local,Transferencia SPEI,4.5,2040.0,787.5
-2026-07-07,Diadema Gamer Economica con Microfono,Accesorio,Multiplataforma,Nuevo,0,380.0,180.0,0.0,6,Mostrador Local,Efectivo,5.0,0.0,0.0
-2026-05-26,Consola Seminueva Reacondicionada (PS4/Switch/Series S),Consola,Multiplataforma,Seminuevo,1,3350.0,2200.0,1.5,13,WhatsApp del Local,Transferencia SPEI,5.0,3350.0,1037.5
-2025-11-28,Cambio Centro de Carga USB-C Switch,Reparación,Nintendo,Servicio Taller,2,520.0,110.0,3.6,1,WhatsApp del Local,Terminal (Clip / MercadoPago),4.5,1040.0,550.0
-2025-05-19,Control Reacondicionado Original PS4/Xbox,Accesorio,Multiplataforma,Seminuevo,1,680.0,380.0,0.5,4,Mostrador Local,Efectivo,4.9,680.0,262.5
-2026-01-18,Mantenimiento + Metal Liquido PS5,Reparación,Sony,Servicio Taller,1,580.0,130.0,1.6,4,WhatsApp del Local,Efectivo,4.5,580.0,330.0
-2025-07-07,Cambio Centro de Carga USB-C Switch,Reparación,Nintendo,Servicio Taller,2,520.0,110.0,3.6,3,WhatsApp del Local,Transferencia SPEI,4.7,1040.0,550.0
-2025-12-21,Control Reacondicionado Original PS4/Xbox,Accesorio,Multiplataforma,Seminuevo,4,680.0,380.0,2.0,12,Mostrador Local,Efectivo,5.0,2720.0,1050.0
-2025-08-30,Mantenimiento + Metal Liquido PS5,Reparación,Sony,Servicio Taller,6,580.0,130.0,9.6,0,Mostrador Local,Efectivo,4.7,3480.0,1980.0
-2025-07-22,Diadema Gamer Economica con Microfono,Accesorio,Multiplataforma,Nuevo,2,380.0,180.0,0.0,13,Mostrador Local,Transferencia SPEI,4.5,760.0,400.0
-2025-01-08,Reemplazo Puerto HDMI Consola,Reparación,Multiplataforma,Servicio Taller,1,850.0,160.0,2.2,1,Mostrador Local,Efectivo,4.8,850.0,525.0
-2025-11-27,Reemplazo Puerto HDMI Consola,Reparación,Multiplataforma,Servicio Taller,2,850.0,160.0,4.4,4,Mostrador Local,Efectivo,4.6,1700.0,1050.0
-2025-03-21,Cambio Joystick Drift Control,Reparación,Multiplataforma,Servicio Taller,1,280.0,65.0,0.8,0,Mostrador Local,Efectivo,4.3,280.0,155.0
-2025-07-13,Videojuego Estreno Fisico Sellado,Videojuego,Multiplataforma,Nuevo,0,1180.0,820.0,0.0,13,Mostrador Local,Transferencia SPEI,5.0,0.0,0.0
-2026-03-14,Consola Seminueva Reacondicionada (PS4/Switch/Series S),Consola,Multiplataforma,Seminuevo,1,3350.0,2200.0,1.5,5,Facebook Marketplace,Efectivo,4.6,3350.0,1037.5
-2026-01-15,Mantenimiento + Metal Liquido PS5,Reparación,Sony,Servicio Taller,2,580.0,130.0,3.2,3,Mostrador Local,Transferencia SPEI,4.0,1160.0,660.0
-2026-04-23,Cambio Centro de Carga USB-C Switch,Reparación,Nintendo,Servicio Taller,1,520.0,110.0,1.8,1,Mostrador Local,Efectivo,4.7,520.0,275.0
-2026-04-28,Consola Seminueva Reacondicionada (PS4/Switch/Series S),Consola,Multiplataforma,Seminuevo,0,3350.0,2200.0,0.0,9,Mostrador Local,Efectivo,5.0,0.0,0.0
-2025-12-11,Videojuego Seminuevo Switch (First Party),Videojuego,Nintendo,Seminuevo,3,750.0,480.0,0.3,6,WhatsApp del Local,Efectivo,4.6,2250.0,787.5
-2026-02-22,Cable HDMI 2.1 / USB-C + Mica Templada,Accesorio,Multiplataforma,Nuevo,3,180.0,55.0,0.0,9,Mostrador Local,Efectivo,4.7,540.0,375.0
-2025-03-30,Mantenimiento + Metal Liquido PS5,Reparación,Sony,Servicio Taller,4,580.0,130.0,6.4,3,WhatsApp del Local,Efectivo,4.6,2320.0,1320.0
-2026-05-11,Videojuego Seminuevo Switch (First Party),Videojuego,Nintendo,Seminuevo,2,750.0,480.0,0.2,5,Mostrador Local,Efectivo,4.8,1500.0,525.0
-2025-06-26,Consola Seminueva Reacondicionada (PS4/Switch/Series S),Consola,Multiplataforma,Seminuevo,0,3350.0,2200.0,0.0,12,Mostrador Local,Efectivo,4.4,0.0,0.0
-2026-05-16,Mantenimiento + Pasta Termica Consola,Reparación,Multiplataforma,Servicio Taller,10,350.0,55.0,12.0,4,Mostrador Local,Terminal (Clip / MercadoPago),4.3,3500.0,2050.0
-2025-11-29,Videojuego Seminuevo PS4/Xbox (Tier A),Videojuego,Multiplataforma,Seminuevo,3,420.0,210.0,0.3,13,Mostrador Local,Terminal (Clip / MercadoPago),4.6,1260.0,607.5
-2026-02-16,Mantenimiento + Metal Liquido PS5,Reparación,Sony,Servicio Taller,1,580.0,130.0,1.6,0,WhatsApp del Local,Efectivo,4.6,580.0,330.0
-2026-09-03,Cable HDMI 2.1 / USB-C + Mica Templada,Accesorio,Multiplataforma,Nuevo,3,180.0,55.0,0.0,10,Mostrador Local,Transferencia SPEI,4.8,540.0,375.0
-2025-11-03,Videojuego Seminuevo PS4/Xbox (Tier A),Videojuego,Multiplataforma,Seminuevo,1,420.0,210.0,0.1,11,Mostrador Local,Transferencia SPEI,4.9,420.0,202.5
-2026-04-06,Cambio Joystick Drift Control,Reparación,Multiplataforma,Servicio Taller,5,280.0,65.0,4.0,0,WhatsApp del Local,Terminal (Clip / MercadoPago),4.5,1400.0,775.0
-2025-11-20,Cambio Centro de Carga USB-C Switch,Reparación,Nintendo,Servicio Taller,3,520.0,110.0,5.4,1,Mostrador Local,Efectivo,4.8,1560.0,825.0
-2025-11-10,Control Reacondicionado Original PS4/Xbox,Accesorio,Multiplataforma,Seminuevo,0,680.0,380.0,0.0,12,Mostrador Local,Transferencia SPEI,4.5,0.0,0.0
-2025-05-31,Mantenimiento + Pasta Termica Consola,Reparación,Multiplataforma,Servicio Taller,2,350.0,55.0,2.4,1,Mostrador Local,Efectivo,4.6,700.0,410.0
-2025-01-26,Videojuego Estreno Fisico Sellado,Videojuego,Multiplataforma,Nuevo,1,1180.0,820.0,0.0,1,Mostrador Local,Terminal (Clip / MercadoPago),4.7,1180.0,360.0
-2025-04-13,Videojuego Seminuevo Switch (First Party),Videojuego,Nintendo,Seminuevo,1,750.0,480.0,0.1,7,WhatsApp del Local,Transferencia SPEI,5.0,750.0,262.5
-2026-03-24,Cambio Centro de Carga USB-C Switch,Reparación,Nintendo,Servicio Taller,2,520.0,110.0,3.6,0,Mostrador Local,Efectivo,4.6,1040.0,550.0
-2025-03-16,Cambio Centro de Carga USB-C Switch,Reparación,Nintendo,Servicio Taller,1,520.0,110.0,1.8,3,Mostrador Local,Efectivo,4.6,520.0,275.0
-2025-11-21,Control Reacondicionado Original PS4/Xbox,Accesorio,Multiplataforma,Seminuevo,2,680.0,380.0,1.0,10,Mostrador Local,Transferencia SPEI,4.9,1360.0,525.0
-2025-07-12,Videojuego Seminuevo Switch (First Party),Videojuego,Nintendo,Seminuevo,3,750.0,480.0,0.3,3,Mostrador Local,Transferencia SPEI,4.7,2250.0,787.5
-2025-04-10,Videojuego Estreno Fisico Sellado,Videojuego,Multiplataforma,Nuevo,2,1180.0,820.0,0.0,1,Mostrador Local,Terminal (Clip / MercadoPago),4.8,2360.0,720.0
-2025-04-05,Consola Seminueva Reacondicionada (PS4/Switch/Series S),Consola,Multiplataforma,Seminuevo,0,3350.0,2200.0,0.0,14,Mostrador Local,Efectivo,4.6,0.0,0.0
-2025-08-01,Mantenimiento + Metal Liquido PS5,Reparación,Sony,Servicio Taller,2,580.0,130.0,3.2,0,Facebook Marketplace,Terminal (Clip / MercadoPago),4.8,1160.0,660.0
-2026-02-08,Cambio Centro de Carga USB-C Switch,Reparación,Nintendo,Servicio Taller,2,520.0,110.0,3.6,2,WhatsApp del Local,Transferencia SPEI,4.9,1040.0,550.0
-2025-05-26,Reemplazo Puerto HDMI Consola,Reparación,Multiplataforma,Servicio Taller,2,850.0,160.0,4.4,4,Facebook Marketplace,Transferencia SPEI,4.7,1700.0,1050.0
-2026-01-07,Videojuego Estreno Fisico Sellado,Videojuego,Multiplataforma,Nuevo,1,1180.0,820.0,0.0,3,Mostrador Local,Transferencia SPEI,4.8,1180.0,360.0
-2026-06-14,Cable HDMI 2.1 / USB-C + Mica Templada,Accesorio,Multiplataforma,Nuevo,2,180.0,55.0,0.0,5,Mostrador Local,Efectivo,4.8,360.0,250.0
-2026-03-08,Diadema Gamer Economica con Microfono,Accesorio,Multiplataforma,Nuevo,2,380.0,180.0,0.0,5,Mostrador Local,Efectivo,3.9,760.0,400.0
-2026-03-19,Reemplazo Puerto HDMI Consola,Reparación,Multiplataforma,Servicio Taller,2,850.0,160.0,4.4,1,Mostrador Local,Terminal (Clip / MercadoPago),4.5,1700.0,1050.0
-2026-07-22,Mantenimiento + Metal Liquido PS5,Reparación,Sony,Servicio Taller,2,580.0,130.0,3.2,4,Mostrador Local,Terminal (Clip / MercadoPago),5.0,1160.0,660.0
-2025-04-02,Control Reacondicionado Original PS4/Xbox,Accesorio,Multiplataforma,Seminuevo,4,680.0,380.0,2.0,5,WhatsApp del Local,Efectivo,4.8,2720.0,1050.0
-2026-07-19,Reemplazo Puerto HDMI Consola,Reparación,Multiplataforma,Servicio Taller,1,850.0,160.0,2.2,4,WhatsApp del Local,Transferencia SPEI,4.6,850.0,525.0
-2025-02-18,Control Reacondicionado Original PS4/Xbox,Accesorio,Multiplataforma,Seminuevo,1,680.0,380.0,0.5,12,Mostrador Local,Transferencia SPEI,4.6,680.0,262.5
-2026-08-31,Control Reacondicionado Original PS4/Xbox,Accesorio,Multiplataforma,Seminuevo,5,680.0,380.0,2.5,5,Facebook Marketplace,Efectivo,5.0,3400.0,1312.5
-2025-02-23,Videojuego Seminuevo Switch (First Party),Videojuego,Nintendo,Seminuevo,2,750.0,480.0,0.2,13,WhatsApp del Local,Transferencia SPEI,4.8,1500.0,525.0
-2026-03-05,Consola Seminueva Reacondicionada (PS4/Switch/Series S),Consola,Multiplataforma,Seminuevo,0,3350.0,2200.0,0.0,10,Mostrador Local,Terminal (Clip / MercadoPago),4.7,0.0,0.0
-2026-08-07,Videojuego Estreno Fisico Sellado,Videojuego,Multiplataforma,Nuevo,4,1180.0,820.0,0.0,12,Mostrador Local,Efectivo,4.2,4720.0,1440.0
+id_ticket,fecha,hora,producto,categoria,plataforma,condicion,unidades,precio_unitario,costo_unitario,horas_taller,dias_en_vitrina,canal_contacto,metodo_pago,calificacion_cliente,total,ganancia_neta_mxn
+GH-00029,2025-01-06,11:34,Videojuego Seminuevo Switch (First Party),Videojuego,Nintendo,Seminuevo,1,750.0,480.0,0.1,13,Mostrador Local,Terminal (Clip / MercadoPago),5.0,750.0,262.5
+GH-00046,2025-01-11,13:06,Videojuego Seminuevo Switch (First Party),Videojuego,Nintendo,Seminuevo,1,750.0,480.0,0.1,14,WhatsApp del Local,Efectivo,4.0,750.0,262.5
+GH-00051,2025-01-11,19:37,Cable HDMI 2.1 / USB-C + Mica Templada,Accesorio,Multiplataforma,Nuevo,2,180.0,55.0,0.0,32,Mostrador Local,Efectivo,5.0,360.0,250.0
+GH-00066,2025-01-17,15:44,Videojuego Estreno Fisico Sellado,Videojuego,Multiplataforma,Nuevo,1,1180.0,820.0,0.0,15,Mostrador Local,Transferencia SPEI,5.0,1180.0,360.0
+GH-00111,2025-01-26,13:48,Cambio Joystick Drift Control,Reparación,Multiplataforma,Servicio Taller,1,280.0,65.0,0.8,0,Mostrador Local,Efectivo,5.0,280.0,155.0
+GH-00158,2025-02-05,18:05,Videojuego Seminuevo PS4/Xbox (Tier A),Videojuego,Multiplataforma,Seminuevo,1,420.0,210.0,0.1,5,WhatsApp del Local,Transferencia SPEI,1.0,420.0,202.5
+GH-00193,2025-02-19,11:14,Diadema Gamer Economica con Microfono,Accesorio,Multiplataforma,Nuevo,1,380.0,180.0,0.0,24,Mostrador Local,Efectivo,5.0,380.0,200.0
+GH-00256,2025-03-09,15:52,Cambio Joystick Drift Control,Reparación,Multiplataforma,Servicio Taller,2,280.0,65.0,1.6,0,WhatsApp del Local,Terminal (Clip / MercadoPago),5.0,560.0,310.0
+GH-00283,2025-03-15,18:44,Cambio Centro de Carga USB-C Switch,Reparación,Nintendo,Servicio Taller,1,520.0,110.0,1.8,1,WhatsApp del Local,Efectivo,5.0,520.0,275.0
+GH-00293,2025-03-16,16:56,Diadema Gamer Economica con Microfono,Accesorio,Multiplataforma,Nuevo,1,380.0,180.0,0.0,39,Mostrador Local,Terminal (Clip / MercadoPago),4.0,380.0,200.0
+GH-00298,2025-03-18,11:28,Videojuego Estreno Fisico Sellado,Videojuego,Multiplataforma,Nuevo,1,1180.0,820.0,0.0,8,WhatsApp del Local,Efectivo,5.0,1180.0,360.0
+GH-00347,2025-03-29,13:33,Videojuego Seminuevo PS4/Xbox (Tier A),Videojuego,Multiplataforma,Seminuevo,2,420.0,210.0,0.2,29,Mostrador Local,Transferencia SPEI,5.0,840.0,405.0
+GH-00395,2025-04-11,17:11,Cable HDMI 2.1 / USB-C + Mica Templada,Accesorio,Multiplataforma,Nuevo,1,180.0,55.0,0.0,9,Mostrador Local,Terminal (Clip / MercadoPago),4.0,180.0,125.0
+GH-00439,2025-04-20,16:39,Mantenimiento + Metal Liquido PS5,Reparación,Sony,Servicio Taller,1,580.0,130.0,1.6,2,Mostrador Local,Efectivo,5.0,580.0,330.0
+GH-00482,2025-05-03,15:12,Videojuego Estreno Fisico Sellado,Videojuego,Multiplataforma,Nuevo,1,1180.0,820.0,0.0,19,Mostrador Local,Terminal (Clip / MercadoPago),5.0,1180.0,360.0
+GH-00491,2025-05-06,16:17,Videojuego Seminuevo PS4/Xbox (Tier A),Videojuego,Multiplataforma,Seminuevo,1,420.0,210.0,0.1,13,Facebook Marketplace,Efectivo,5.0,420.0,202.5
+GH-00496,2025-05-08,18:06,Diadema Gamer Economica con Microfono,Accesorio,Multiplataforma,Nuevo,1,380.0,180.0,0.0,8,WhatsApp del Local,Terminal (Clip / MercadoPago),4.0,380.0,200.0
+GH-00558,2025-05-21,20:38,Diadema Gamer Economica con Microfono,Accesorio,Multiplataforma,Nuevo,1,380.0,180.0,0.0,37,Mostrador Local,Terminal (Clip / MercadoPago),5.0,380.0,200.0
+GH-00561,2025-05-22,13:38,Mantenimiento + Metal Liquido PS5,Reparación,Sony,Servicio Taller,1,580.0,130.0,1.6,2,WhatsApp del Local,Transferencia SPEI,5.0,580.0,330.0
+GH-00564,2025-05-22,17:02,Videojuego Seminuevo PS4/Xbox (Tier A),Videojuego,Multiplataforma,Seminuevo,1,420.0,210.0,0.1,30,Facebook Marketplace,Efectivo,5.0,420.0,202.5
+GH-00578,2025-05-24,17:55,Videojuego Seminuevo Switch (First Party),Videojuego,Nintendo,Seminuevo,1,750.0,480.0,0.1,5,Mostrador Local,Transferencia SPEI,4.0,750.0,262.5
+GH-00589,2025-05-27,19:37,Consola Seminueva Reacondicionada (PS4/Switch/Series S),Consola,Multiplataforma,Seminuevo,1,3350.0,2200.0,1.5,40,WhatsApp del Local,Terminal (Clip / MercadoPago),5.0,3350.0,1037.5
+GH-00665,2025-06-11,18:09,Videojuego Seminuevo PS4/Xbox (Tier A),Videojuego,Multiplataforma,Seminuevo,1,420.0,210.0,0.1,6,Mostrador Local,Efectivo,5.0,420.0,202.5
+GH-00706,2025-06-20,13:01,Videojuego Seminuevo PS4/Xbox (Tier A),Videojuego,Multiplataforma,Seminuevo,1,420.0,210.0,0.1,9,Mostrador Local,Efectivo,5.0,420.0,202.5
+GH-00750,2025-07-01,16:22,Videojuego Seminuevo PS4/Xbox (Tier A),Videojuego,Multiplataforma,Seminuevo,1,420.0,210.0,0.1,4,Facebook Marketplace,Efectivo,4.0,420.0,202.5
+GH-00758,2025-07-03,13:20,Cambio Joystick Drift Control,Reparación,Multiplataforma,Servicio Taller,2,280.0,65.0,1.6,0,Facebook Marketplace,Transferencia SPEI,4.0,560.0,310.0
+GH-00769,2025-07-05,15:20,Control Reacondicionado Original PS4/Xbox,Accesorio,Multiplataforma,Seminuevo,1,680.0,380.0,0.5,11,Mostrador Local,Efectivo,4.0,680.0,262.5
+GH-00772,2025-07-05,19:10,Videojuego Seminuevo Switch (First Party),Videojuego,Nintendo,Seminuevo,1,750.0,480.0,0.1,4,Mostrador Local,Terminal (Clip / MercadoPago),4.0,750.0,262.5
+GH-00841,2025-07-21,13:20,Cable HDMI 2.1 / USB-C + Mica Templada,Accesorio,Multiplataforma,Nuevo,2,180.0,55.0,0.0,29,Mostrador Local,Efectivo,5.0,360.0,250.0
+GH-00881,2025-07-30,17:46,Videojuego Estreno Fisico Sellado,Videojuego,Multiplataforma,Nuevo,1,1180.0,820.0,0.0,4,Mostrador Local,Terminal (Clip / MercadoPago),5.0,1180.0,360.0
+GH-00930,2025-08-07,19:00,Videojuego Estreno Fisico Sellado,Videojuego,Multiplataforma,Nuevo,2,1180.0,820.0,0.0,8,Mostrador Local,Transferencia SPEI,5.0,2360.0,720.0
+GH-00934,2025-08-09,13:37,Videojuego Seminuevo PS4/Xbox (Tier A),Videojuego,Multiplataforma,Seminuevo,1,420.0,210.0,0.1,19,Mostrador Local,Terminal (Clip / MercadoPago),4.0,420.0,202.5
+GH-00985,2025-08-18,18:34,Cambio Joystick Drift Control,Reparación,Multiplataforma,Servicio Taller,2,280.0,65.0,1.6,2,WhatsApp del Local,Transferencia SPEI,5.0,560.0,310.0
+GH-01001,2025-08-23,12:33,Cambio Joystick Drift Control,Reparación,Multiplataforma,Servicio Taller,1,280.0,65.0,0.8,1,Mostrador Local,Transferencia SPEI,5.0,280.0,155.0
+GH-01029,2025-08-30,16:42,Cable HDMI 2.1 / USB-C + Mica Templada,Accesorio,Multiplataforma,Nuevo,1,180.0,55.0,0.0,29,WhatsApp del Local,Efectivo,4.0,180.0,125.0
+GH-01042,2025-08-31,16:00,Cable HDMI 2.1 / USB-C + Mica Templada,Accesorio,Multiplataforma,Nuevo,2,180.0,55.0,0.0,27,Mostrador Local,Transferencia SPEI,5.0,360.0,250.0
+GH-01127,2025-09-22,18:04,Videojuego Seminuevo Switch (First Party),Videojuego,Nintendo,Seminuevo,1,750.0,480.0,0.1,4,WhatsApp del Local,Efectivo,5.0,750.0,262.5
+GH-01142,2025-09-28,14:57,Cambio Centro de Carga USB-C Switch,Reparación,Nintendo,Servicio Taller,1,520.0,110.0,1.8,3,Facebook Marketplace,Transferencia SPEI,5.0,520.0,275.0
+GH-01160,2025-10-04,13:31,Control Reacondicionado Original PS4/Xbox,Accesorio,Multiplataforma,Seminuevo,1,680.0,380.0,0.5,8,Mostrador Local,Efectivo,3.0,680.0,262.5
+GH-01209,2025-10-13,18:00,Mantenimiento + Metal Liquido PS5,Reparación,Sony,Servicio Taller,1,580.0,130.0,1.6,1,Mostrador Local,Terminal (Clip / MercadoPago),1.0,580.0,330.0
+GH-01282,2025-11-01,11:30,Control Reacondicionado Original PS4/Xbox,Accesorio,Multiplataforma,Seminuevo,1,680.0,380.0,0.5,11,Mostrador Local,Transferencia SPEI,5.0,680.0,262.5
+GH-01292,2025-11-02,11:58,Videojuego Seminuevo PS4/Xbox (Tier A),Videojuego,Multiplataforma,Seminuevo,3,420.0,210.0,0.3,25,WhatsApp del Local,Efectivo,5.0,1260.0,607.5
+GH-01343,2025-11-15,13:56,Cambio Centro de Carga USB-C Switch,Reparación,Nintendo,Servicio Taller,1,520.0,110.0,1.8,3,Facebook Marketplace,Efectivo,5.0,520.0,275.0
+GH-01436,2025-12-06,12:04,Cable HDMI 2.1 / USB-C + Mica Templada,Accesorio,Multiplataforma,Nuevo,1,180.0,55.0,0.0,12,Mostrador Local,Efectivo,4.0,180.0,125.0
+GH-01448,2025-12-10,11:39,Cable HDMI 2.1 / USB-C + Mica Templada,Accesorio,Multiplataforma,Nuevo,2,180.0,55.0,0.0,20,Mostrador Local,Efectivo,5.0,360.0,250.0
+GH-01586,2026-01-02,15:01,Videojuego Seminuevo PS4/Xbox (Tier A),Videojuego,Multiplataforma,Seminuevo,2,420.0,210.0,0.2,4,WhatsApp del Local,Efectivo,5.0,840.0,405.0
+GH-01618,2026-01-06,19:09,Videojuego Seminuevo PS4/Xbox (Tier A),Videojuego,Multiplataforma,Seminuevo,3,420.0,210.0,0.3,14,Mostrador Local,Terminal (Clip / MercadoPago),5.0,1260.0,607.5
+GH-01651,2026-01-15,13:32,Videojuego Seminuevo Switch (First Party),Videojuego,Nintendo,Seminuevo,1,750.0,480.0,0.1,13,Mostrador Local,Terminal (Clip / MercadoPago),3.0,750.0,262.5
+GH-01658,2026-01-16,16:00,Cambio Centro de Carga USB-C Switch,Reparación,Nintendo,Servicio Taller,1,520.0,110.0,1.8,2,WhatsApp del Local,Efectivo,5.0,520.0,275.0
+GH-01664,2026-01-17,11:59,Mantenimiento + Pasta Termica Consola,Reparación,Multiplataforma,Servicio Taller,1,350.0,55.0,1.2,1,Facebook Marketplace,Efectivo,5.0,350.0,205.0
+GH-01688,2026-01-22,14:18,Cambio Joystick Drift Control,Reparación,Multiplataforma,Servicio Taller,1,280.0,65.0,0.8,0,Mostrador Local,Efectivo,5.0,280.0,155.0
+GH-01717,2026-01-28,14:24,Cambio Joystick Drift Control,Reparación,Multiplataforma,Servicio Taller,2,280.0,65.0,1.6,0,Mostrador Local,Transferencia SPEI,5.0,560.0,310.0
+GH-01731,2026-01-30,19:20,Consola Seminueva Reacondicionada (PS4/Switch/Series S),Consola,Multiplataforma,Seminuevo,1,3350.0,2200.0,1.5,45,Mostrador Local,Terminal (Clip / MercadoPago),5.0,3350.0,1037.5
+GH-01762,2026-02-05,16:48,Videojuego Estreno Fisico Sellado,Videojuego,Multiplataforma,Nuevo,1,1180.0,820.0,0.0,3,WhatsApp del Local,Transferencia SPEI,5.0,1180.0,360.0
+GH-01769,2026-02-07,17:18,Mantenimiento + Metal Liquido PS5,Reparación,Sony,Servicio Taller,1,580.0,130.0,1.6,1,WhatsApp del Local,Efectivo,5.0,580.0,330.0
+GH-01777,2026-02-09,20:54,Diadema Gamer Economica con Microfono,Accesorio,Multiplataforma,Nuevo,1,380.0,180.0,0.0,12,Mostrador Local,Transferencia SPEI,4.0,380.0,200.0
+GH-01792,2026-02-14,15:09,Videojuego Estreno Fisico Sellado,Videojuego,Multiplataforma,Nuevo,1,1180.0,820.0,0.0,17,WhatsApp del Local,Terminal (Clip / MercadoPago),4.0,1180.0,360.0
+GH-01827,2026-02-20,19:07,Mantenimiento + Pasta Termica Consola,Reparación,Multiplataforma,Servicio Taller,1,350.0,55.0,1.2,2,Mostrador Local,Efectivo,5.0,350.0,205.0
+GH-01865,2026-03-02,16:37,Videojuego Seminuevo PS4/Xbox (Tier A),Videojuego,Multiplataforma,Seminuevo,1,420.0,210.0,0.1,17,Mostrador Local,Efectivo,4.0,420.0,202.5
+GH-01885,2026-03-06,19:47,Cambio Joystick Drift Control,Reparación,Multiplataforma,Servicio Taller,1,280.0,65.0,0.8,0,Mostrador Local,Transferencia SPEI,4.0,280.0,155.0
+GH-01894,2026-03-08,13:53,Videojuego Seminuevo PS4/Xbox (Tier A),Videojuego,Multiplataforma,Seminuevo,2,420.0,210.0,0.2,25,Mostrador Local,Transferencia SPEI,5.0,840.0,405.0
+GH-01985,2026-03-28,14:15,Mantenimiento + Metal Liquido PS5,Reparación,Sony,Servicio Taller,1,580.0,130.0,1.6,2,WhatsApp del Local,Efectivo,5.0,580.0,330.0
+GH-02021,2026-04-05,14:50,Videojuego Seminuevo Switch (First Party),Videojuego,Nintendo,Seminuevo,1,750.0,480.0,0.1,9,WhatsApp del Local,Terminal (Clip / MercadoPago),5.0,750.0,262.5
+GH-02068,2026-04-16,20:50,Mantenimiento + Pasta Termica Consola,Reparación,Multiplataforma,Servicio Taller,1,350.0,55.0,1.2,0,Mostrador Local,Efectivo,5.0,350.0,205.0
+GH-02079,2026-04-21,11:10,Cambio Centro de Carga USB-C Switch,Reparación,Nintendo,Servicio Taller,1,520.0,110.0,1.8,3,Mostrador Local,Terminal (Clip / MercadoPago),5.0,520.0,275.0
+GH-02101,2026-04-25,20:52,Cambio Centro de Carga USB-C Switch,Reparación,Nintendo,Servicio Taller,1,520.0,110.0,1.8,1,Mostrador Local,Transferencia SPEI,5.0,520.0,275.0
+GH-02118,2026-05-01,16:15,Cable HDMI 2.1 / USB-C + Mica Templada,Accesorio,Multiplataforma,Nuevo,1,180.0,55.0,0.0,8,WhatsApp del Local,Transferencia SPEI,4.0,180.0,125.0
+GH-02165,2026-05-10,16:21,Videojuego Seminuevo PS4/Xbox (Tier A),Videojuego,Multiplataforma,Seminuevo,3,420.0,210.0,0.3,9,Mostrador Local,Transferencia SPEI,4.0,1260.0,607.5
+GH-02183,2026-05-15,15:33,Videojuego Seminuevo Switch (First Party),Videojuego,Nintendo,Seminuevo,1,750.0,480.0,0.1,3,Facebook Marketplace,Terminal (Clip / MercadoPago),5.0,750.0,262.5
+GH-02209,2026-05-19,18:21,Mantenimiento + Pasta Termica Consola,Reparación,Multiplataforma,Servicio Taller,1,350.0,55.0,1.2,1,WhatsApp del Local,Transferencia SPEI,5.0,350.0,205.0
+GH-02238,2026-05-27,12:39,Cambio Joystick Drift Control,Reparación,Multiplataforma,Servicio Taller,1,280.0,65.0,0.8,1,Mostrador Local,Transferencia SPEI,5.0,280.0,155.0
+GH-02241,2026-05-28,17:25,Cambio Joystick Drift Control,Reparación,Multiplataforma,Servicio Taller,2,280.0,65.0,1.6,1,Mostrador Local,Efectivo,5.0,560.0,310.0
+GH-02249,2026-05-30,14:54,Videojuego Seminuevo Switch (First Party),Videojuego,Nintendo,Seminuevo,1,750.0,480.0,0.1,3,WhatsApp del Local,Efectivo,5.0,750.0,262.5
+GH-02286,2026-06-05,20:57,Cable HDMI 2.1 / USB-C + Mica Templada,Accesorio,Multiplataforma,Nuevo,1,180.0,55.0,0.0,35,Mostrador Local,Terminal (Clip / MercadoPago),3.0,180.0,125.0
+GH-02315,2026-06-12,19:17,Videojuego Seminuevo PS4/Xbox (Tier A),Videojuego,Multiplataforma,Seminuevo,2,420.0,210.0,0.2,5,WhatsApp del Local,Efectivo,3.0,840.0,405.0
+GH-02351,2026-06-23,18:12,Videojuego Seminuevo Switch (First Party),Videojuego,Nintendo,Seminuevo,1,750.0,480.0,0.1,6,WhatsApp del Local,Efectivo,5.0,750.0,262.5
+GH-02417,2026-07-05,15:34,Cable HDMI 2.1 / USB-C + Mica Templada,Accesorio,Multiplataforma,Nuevo,1,180.0,55.0,0.0,20,WhatsApp del Local,Transferencia SPEI,4.0,180.0,125.0
+GH-02425,2026-07-07,13:15,Cambio Joystick Drift Control,Reparación,Multiplataforma,Servicio Taller,2,280.0,65.0,1.6,1,WhatsApp del Local,Efectivo,4.0,560.0,310.0
+GH-02430,2026-07-08,18:57,Mantenimiento + Pasta Termica Consola,Reparación,Multiplataforma,Servicio Taller,1,350.0,55.0,1.2,1,Mostrador Local,Transferencia SPEI,5.0,350.0,205.0
+GH-02445,2026-07-10,19:44,Mantenimiento + Pasta Termica Consola,Reparación,Multiplataforma,Servicio Taller,1,350.0,55.0,1.2,0,Mostrador Local,Transferencia SPEI,5.0,350.0,205.0
+GH-02491,2026-07-18,19:14,Mantenimiento + Pasta Termica Consola,Reparación,Multiplataforma,Servicio Taller,1,350.0,55.0,1.2,2,Mostrador Local,Efectivo,5.0,350.0,205.0
+GH-02514,2026-07-24,17:54,Videojuego Seminuevo Switch (First Party),Videojuego,Nintendo,Seminuevo,2,750.0,480.0,0.2,11,Mostrador Local,Efectivo,4.0,1500.0,525.0
+GH-02529,2026-07-26,16:17,Cable HDMI 2.1 / USB-C + Mica Templada,Accesorio,Multiplataforma,Nuevo,1,180.0,55.0,0.0,9,Mostrador Local,Efectivo,4.0,180.0,125.0
+GH-02539,2026-07-29,17:40,Cambio Joystick Drift Control,Reparación,Multiplataforma,Servicio Taller,1,280.0,65.0,0.8,1,WhatsApp del Local,Efectivo,5.0,280.0,155.0
+GH-02541,2026-07-29,19:37,Videojuego Seminuevo PS4/Xbox (Tier A),Videojuego,Multiplataforma,Seminuevo,1,420.0,210.0,0.1,23,Mostrador Local,Transferencia SPEI,5.0,420.0,202.5
+GH-02563,2026-08-01,17:39,Cambio Joystick Drift Control,Reparación,Multiplataforma,Servicio Taller,1,280.0,65.0,0.8,1,Facebook Marketplace,Efectivo,4.0,280.0,155.0
+GH-02570,2026-08-02,14:04,Videojuego Estreno Fisico Sellado,Videojuego,Multiplataforma,Nuevo,1,1180.0,820.0,0.0,13,Mostrador Local,Terminal (Clip / MercadoPago),4.0,1180.0,360.0
+GH-02574,2026-08-02,16:11,Reemplazo Puerto HDMI Consola,Reparación,Multiplataforma,Servicio Taller,1,850.0,160.0,2.2,4,Mostrador Local,Transferencia SPEI,3.0,850.0,525.0
+GH-02603,2026-08-08,18:31,Mantenimiento + Metal Liquido PS5,Reparación,Sony,Servicio Taller,1,580.0,130.0,1.6,3,WhatsApp del Local,Transferencia SPEI,5.0,580.0,330.0
+GH-02640,2026-08-15,18:34,Videojuego Seminuevo PS4/Xbox (Tier A),Videojuego,Multiplataforma,Seminuevo,1,420.0,210.0,0.1,28,Mostrador Local,Transferencia SPEI,5.0,420.0,202.5
+GH-02646,2026-08-16,13:01,Videojuego Seminuevo PS4/Xbox (Tier A),Videojuego,Multiplataforma,Seminuevo,2,420.0,210.0,0.2,13,Facebook Marketplace,Transferencia SPEI,5.0,840.0,405.0
+GH-02683,2026-08-22,18:59,Cable HDMI 2.1 / USB-C + Mica Templada,Accesorio,Multiplataforma,Nuevo,1,180.0,55.0,0.0,21,WhatsApp del Local,Transferencia SPEI,4.0,180.0,125.0
+GH-02714,2026-08-29,12:02,Cable HDMI 2.1 / USB-C + Mica Templada,Accesorio,Multiplataforma,Nuevo,1,180.0,55.0,0.0,18,WhatsApp del Local,Efectivo,4.0,180.0,125.0
+GH-02731,2026-08-30,15:49,Videojuego Seminuevo PS4/Xbox (Tier A),Videojuego,Multiplataforma,Seminuevo,1,420.0,210.0,0.1,20,WhatsApp del Local,Terminal (Clip / MercadoPago),5.0,420.0,202.5
+GH-02734,2026-08-31,16:44,Cable HDMI 2.1 / USB-C + Mica Templada,Accesorio,Multiplataforma,Nuevo,1,180.0,55.0,0.0,35,WhatsApp del Local,Efectivo,5.0,180.0,125.0
+GH-02736,2026-08-31,17:02,Control Reacondicionado Original PS4/Xbox,Accesorio,Multiplataforma,Seminuevo,1,680.0,380.0,0.5,5,WhatsApp del Local,Efectivo,5.0,680.0,262.5
+GH-02740,2026-09-01,18:53,Mantenimiento + Pasta Termica Consola,Reparación,Multiplataforma,Servicio Taller,1,350.0,55.0,1.2,1,Mostrador Local,Efectivo,4.0,350.0,205.0
+GH-02779,2026-09-11,20:33,Control Reacondicionado Original PS4/Xbox,Accesorio,Multiplataforma,Seminuevo,1,680.0,380.0,0.5,21,Mostrador Local,Efectivo,5.0,680.0,262.5
+GH-02796,2026-09-16,11:08,Cambio Joystick Drift Control,Reparación,Multiplataforma,Servicio Taller,1,280.0,65.0,0.8,0,WhatsApp del Local,Terminal (Clip / MercadoPago),4.0,280.0,155.0
+GH-02833,2026-09-23,13:20,Consola Seminueva Reacondicionada (PS4/Switch/Series S),Consola,Multiplataforma,Seminuevo,1,3350.0,2200.0,1.5,11,WhatsApp del Local,Transferencia SPEI,5.0,3350.0,1037.5

@@ -1,21 +1,24 @@
 """
-Generador de la bitácora histórica de Gamer House Colima (raw/) y su versión depurada (clean/).
+Generador de la bitácora de ventas y reparaciones de Gamer House Colima (raw/ y clean/).
 
-Reproduce la operación diaria del local del 2025-01-01 al 2026-09-30 (638 días x 12
-productos/servicios = 7,656 registros) con los patrones que contó el encargado en la
-entrevista de E0:
-  * ciclo semanal (viernes y sábado fuertes, martes flojo),
-  * efecto quincena (días 15, 16, 30, 31 y 1),
-  * calor y vacaciones (mayo, julio y agosto) que disparan mantenimientos,
-  * aguinaldo y Reyes (diciembre y primera semana de enero),
-  * crecimiento de ~28% a lo largo de los 21 meses.
+Cada renglón es UNA venta u orden de reparación (un ticket), como las anota el encargado
+en su libreta/Excel: folio, fecha, hora, producto, piezas, precio, costo, etc.
 
-Después siembra los 5 errores de captura de mostrador + totales mal multiplicados:
-  30 duplicados, 40 NaN, 15 negativos, 10 atípicos 999, 25 errores de formato y 39 totales.
+Escala de un local pequeño (1 técnico + 1 persona en mostrador):
+  * ~3 a 5 tickets por día (≈2,000 en 21 meses), ticket típico de $280 a $850 MXN,
+    alrededor de $65 mil a $100 mil MXN de venta al mes.
+  * Abre lunes a sábado de 11:00 a 21:00 y domingo de 11:00 a 17:00; la hora pico es de 16 a 20 h.
+  * Patrones contados en la entrevista de E0: viernes y sábado fuertes, martes flojo,
+    quincena (días 15, 16, 30, 31 y 1), calor/vacaciones (mayo, julio, agosto) que disparan
+    mantenimientos, y diciembre-Reyes (aguinaldo). Crecimiento de ~25% en el periodo.
+  * Los juegos de Switch rotan rápido en vitrina; las consolas seminuevas tardan semanas.
+
+Después siembra los errores de captura de mostrador:
+  30 duplicados, 40 NaN, 15 negativos, 10 atípicos 999, 25 errores de formato y 39 totales mal multiplicados.
 
 Uso:
-    python generar_ventas.py            # escribe data/raw/ y data/clean/
-    python generar_ventas.py --subir    # además sube ambos archivos al bucket S3 (.env)
+    python generar_ventas.py            # escribe data/raw/ y data/clean/ (y la muestra de 100)
+    python generar_ventas.py --subir    # además sube raw/ y clean/ al bucket S3 del .env
 """
 import argparse
 import json
@@ -33,67 +36,80 @@ from limpieza import CATALOGO, COLUMNAS, calcular_derivadas, limpiar_datos_venta
 RUTA_RAW = RAIZ / "data" / "raw" / "ventas_gamer_house_raw.csv"
 RUTA_CLEAN = RAIZ / "data" / "clean" / "ventas_gamer_house_clean.csv"
 RUTA_REPORTE = RAIZ / "data" / "clean" / "reporte_limpieza.json"
+RUTA_MUESTRA = RAIZ / "data" / "sample" / "muestra_gamer_house_100.csv"
 
-# Demanda base diaria (unidades) por producto/servicio
-BASE = {
-    "Cambio Joystick Drift Control": 3.4,
-    "Mantenimiento + Pasta Termica Consola": 2.0,
-    "Mantenimiento + Metal Liquido PS5": 1.4,
-    "Reemplazo Puerto HDMI Consola": 1.2,
-    "Cambio Centro de Carga USB-C Switch": 1.5,
-    "Videojuego Seminuevo Switch (First Party)": 2.4,
-    "Videojuego Seminuevo PS4/Xbox (Tier A)": 2.8,
-    "Videojuego Estreno Fisico Sellado": 1.2,
-    "Control Reacondicionado Original PS4/Xbox": 1.9,
-    "Cable HDMI 2.1 / USB-C + Mica Templada": 2.6,
-    "Diadema Gamer Economica con Microfono": 1.5,
-    "Consola Seminueva Reacondicionada (PS4/Switch/Series S)": 0.55,
+# producto -> (tickets por día en un día normal, probabilidades de 1, 2 y 3 piezas por ticket,
+#              rango de días en vitrina o de espera en taller)
+DEMANDA = {
+    "Cambio Joystick Drift Control":            (0.60, (0.75, 0.22, 0.03), (0, 2)),
+    "Mantenimiento + Pasta Termica Consola":    (0.33, (0.95, 0.05, 0.00), (0, 2)),
+    "Mantenimiento + Metal Liquido PS5":        (0.18, (1.00, 0.00, 0.00), (1, 3)),
+    "Reemplazo Puerto HDMI Consola":            (0.15, (1.00, 0.00, 0.00), (1, 4)),
+    "Cambio Centro de Carga USB-C Switch":      (0.20, (1.00, 0.00, 0.00), (1, 3)),
+    "Videojuego Seminuevo Switch (First Party)": (0.42, (0.85, 0.13, 0.02), (2, 15)),
+    "Videojuego Seminuevo PS4/Xbox (Tier A)":   (0.45, (0.70, 0.22, 0.08), (4, 30)),
+    "Videojuego Estreno Fisico Sellado":        (0.18, (0.92, 0.08, 0.00), (1, 20)),
+    "Control Reacondicionado Original PS4/Xbox": (0.22, (0.85, 0.15, 0.00), (3, 25)),
+    "Cable HDMI 2.1 / USB-C + Mica Templada":   (0.45, (0.70, 0.25, 0.05), (2, 35)),
+    "Diadema Gamer Economica con Microfono":    (0.18, (0.95, 0.05, 0.00), (5, 40)),
+    "Consola Seminueva Reacondicionada (PS4/Switch/Series S)": (0.06, (1.00, 0.00, 0.00), (10, 60)),
 }
-#               Lun   Mar   Mié   Jue   Vie   Sáb   Dom
-SEMANA = np.array([0.90, 0.80, 0.85, 0.95, 1.15, 1.35, 1.05])
+#                  Lun   Mar   Mié   Jue   Vie   Sáb   Dom
+SEMANA = np.array([0.90, 0.75, 0.85, 0.95, 1.20, 1.45, 1.00])
+MULT_QUINCENA = 1.60  # los clientes esperan a cobrar para pagar reparaciones caras y consolas
 DIAS_QUINCENA = (15, 16, 30, 31, 1)
 MESES_CALOR = (5, 7, 8)
 MANTENIMIENTOS = ("Mantenimiento + Pasta Termica Consola", "Mantenimiento + Metal Liquido PS5")
 
-CANALES = (["Mostrador Local", "WhatsApp del Local", "Facebook Marketplace"], [0.60, 0.30, 0.10])
-PAGOS = (["Efectivo", "Transferencia SPEI", "Terminal (Clip / MercadoPago)"], [0.50, 0.30, 0.20])
+HORAS = np.arange(11, 21)  # 11:00 a 20:59
+PESO_HORA = np.array([0.05, 0.07, 0.08, 0.08, 0.09, 0.12, 0.15, 0.15, 0.13, 0.08])
+CANALES = (["Mostrador Local", "WhatsApp del Local", "Facebook Marketplace"], [0.62, 0.30, 0.08])
+PAGOS = (["Efectivo", "Transferencia SPEI", "Terminal (Clip / MercadoPago)"], [0.55, 0.28, 0.17])
+PAGOS_CAROS = [0.25, 0.45, 0.30]  # consolas y estrenos: menos efectivo
+CALIFICACIONES = ([3.0, 4.0, 5.0, 2.0, 1.0], [0.07, 0.30, 0.60, 0.02, 0.01])
 
 
-def generar_limpio(rng: np.random.Generator) -> pd.DataFrame:
+def generar_tickets(rng: np.random.Generator) -> pd.DataFrame:
     dias = pd.date_range("2025-01-01", "2026-09-30", freq="D")
     filas = []
     for dia in dias:
         t = (dia - dias[0]).days
-        tendencia = 1 + 0.28 * t / (len(dias) - 1)
-        quincena = 1.30 if dia.day in DIAS_QUINCENA else 1.0
-        fiestas = 1.35 if (dia.month == 12 and dia.day >= 10) or (dia.month == 1 and dia.day <= 6) else 1.0
-        for prod, (cat, plat, cond, precio, costo, _) in CATALOGO.items():
-            calor = 1.0
-            if dia.month in MESES_CALOR:
-                calor = 1.45 if prod in MANTENIMIENTOS else 1.12
-            lam = BASE[prod] * tendencia * SEMANA[dia.weekday()] * quincena * calor * fiestas
-            unidades = int(rng.poisson(lam))
-            vitrina = int(rng.integers(0, 5)) if cat == "Reparación" else int(rng.integers(1, 15))
-            filas.append({
-                "fecha": dia.strftime("%Y-%m-%d"),
-                "producto": prod, "categoria": cat, "plataforma": plat, "condicion": cond,
-                "unidades": unidades, "precio_unitario": precio, "costo_unitario": costo,
-                "horas_taller": 0.0, "dias_en_vitrina": vitrina,
-                "canal_contacto": rng.choice(CANALES[0], p=CANALES[1]),
-                "metodo_pago": rng.choice(PAGOS[0], p=PAGOS[1]),
-                "calificacion_cliente": float(np.clip(round(rng.normal(4.6, 0.22), 1), 3.5, 5.0)),
-                "total": 0.0, "ganancia_neta_mxn": 0.0,
-            })
-    df = calcular_derivadas(pd.DataFrame(filas))
-    return df[COLUMNAS]
+        tendencia = 1 + 0.25 * t / (len(dias) - 1)
+        quincena = MULT_QUINCENA if dia.day in DIAS_QUINCENA else 1.0
+        fiestas = 1.40 if (dia.month == 12 and dia.day >= 10) or (dia.month == 1 and dia.day <= 6) else 1.0
+        domingo = dia.weekday() == 6
+        horas_abierto = HORAS[:6] if domingo else HORAS
+        peso = PESO_HORA[: len(horas_abierto)] / PESO_HORA[: len(horas_abierto)].sum()
+
+        for prod, (tasa, piezas, vitrina) in DEMANDA.items():
+            cat, plat, cond, precio, costo, _ = CATALOGO[prod]
+            calor = (1.60 if prod in MANTENIMIENTOS else 1.10) if dia.month in MESES_CALOR else 1.0
+            n_tickets = rng.poisson(tasa * tendencia * SEMANA[dia.weekday()] * quincena * calor * fiestas)
+            for _ in range(n_tickets):
+                caro = precio >= 1000
+                filas.append({
+                    "fecha": dia.strftime("%Y-%m-%d"),
+                    "hora": f"{rng.choice(horas_abierto, p=peso):02d}:{rng.integers(0, 60):02d}",
+                    "producto": prod, "categoria": cat, "plataforma": plat, "condicion": cond,
+                    "unidades": int(rng.choice([1, 2, 3], p=piezas)),
+                    "precio_unitario": precio, "costo_unitario": costo, "horas_taller": 0.0,
+                    "dias_en_vitrina": int(rng.integers(vitrina[0], vitrina[1] + 1)),
+                    "canal_contacto": rng.choice(CANALES[0], p=CANALES[1]),
+                    "metodo_pago": rng.choice(PAGOS[0], p=PAGOS_CAROS if caro else PAGOS[1]),
+                    "calificacion_cliente": float(rng.choice(CALIFICACIONES[0], p=CALIFICACIONES[1])),
+                    "total": 0.0, "ganancia_neta_mxn": 0.0,
+                })
+
+    df = pd.DataFrame(filas).sort_values(["fecha", "hora"]).reset_index(drop=True)
+    df.insert(0, "id_ticket", [f"GH-{i:05d}" for i in range(1, len(df) + 1)])
+    return calcular_derivadas(df)[COLUMNAS]
 
 
 def sembrar_errores(df: pd.DataFrame, rng: np.random.Generator) -> pd.DataFrame:
-    """Errores de captura reales de mostrador, en filas distintas para que el conteo sea auditable."""
+    """Errores de captura reales de mostrador, en tickets distintos para que el conteo sea auditable."""
     raw = df.copy()
     raw["unidades"] = raw["unidades"].astype(float)
-    con_venta = raw.index[raw["unidades"] > 0].to_numpy()
-    elegidos = rng.choice(con_venta, 40 + 15 + 10 + 25 + 39 + 30, replace=False)
+    elegidos = rng.choice(raw.index.to_numpy(), 40 + 15 + 10 + 25 + 39 + 30, replace=False)
     i_nan, i_neg, i_999, i_fmt, i_tot, i_dup = np.split(elegidos, np.cumsum([40, 15, 10, 25, 39]))
 
     raw.loc[i_nan, "unidades"] = np.nan
@@ -102,11 +118,12 @@ def sembrar_errores(df: pd.DataFrame, rng: np.random.Generator) -> pd.DataFrame:
     variantes = [str.lower, str.upper, lambda s: f"  {s} ", lambda s: s.lower().replace(" ", "  ")]
     for k, i in enumerate(i_fmt):
         raw.at[i, "producto"] = variantes[k % len(variantes)](raw.at[i, "producto"])
-    # Total mal multiplicado: se capturó una unidad de más o el precio de otra línea
+    # Total mal multiplicado: se cobró/anotó una pieza de más
     raw.loc[i_tot, "total"] = (raw.loc[i_tot, "unidades"] + 1) * raw.loc[i_tot, "precio_unitario"]
 
+    # Duplicados: el mismo ticket se pasó dos veces de la libreta al Excel
     raw = pd.concat([raw, raw.loc[i_dup]], ignore_index=True)
-    return raw.sample(frac=1, random_state=7).reset_index(drop=True)
+    return raw.sort_values(["fecha", "hora"], kind="stable").reset_index(drop=True)
 
 
 def subir_a_s3(rutas_y_llaves):
@@ -128,18 +145,24 @@ def main():
     parser.add_argument("--subir", action="store_true", help="Sube raw/ y clean/ al bucket de S3")
     args = parser.parse_args()
 
-    rng = np.random.default_rng(2025)
-    raw = sembrar_errores(generar_limpio(rng), rng)
+    rng = np.random.default_rng(1)
+    tickets = generar_tickets(rng)
+    raw = sembrar_errores(tickets, rng)
     clean, reporte = limpiar_datos_ventas(raw)
 
-    for ruta in (RUTA_RAW, RUTA_CLEAN):
+    for ruta in (RUTA_RAW, RUTA_CLEAN, RUTA_MUESTRA):
         ruta.parent.mkdir(parents=True, exist_ok=True)
     raw.to_csv(RUTA_RAW, index=False)
     clean.to_csv(RUTA_CLEAN, index=False)
     RUTA_REPORTE.write_text(json.dumps(reporte, indent=2, ensure_ascii=False), encoding="utf-8")
+    clean.sample(100, random_state=1).sort_values(["fecha", "hora"]).to_csv(RUTA_MUESTRA, index=False)
 
-    print(f"raw/   -> {RUTA_RAW.relative_to(RAIZ)}  ({len(raw):,} registros)")
-    print(f"clean/ -> {RUTA_CLEAN.relative_to(RAIZ)}  ({len(clean):,} registros)")
+    dias = pd.to_datetime(clean["fecha"])
+    meses = dias.dt.to_period("M").nunique()
+    print(f"raw/   -> {RUTA_RAW.relative_to(RAIZ)}  ({len(raw):,} tickets)")
+    print(f"clean/ -> {RUTA_CLEAN.relative_to(RAIZ)}  ({len(clean):,} tickets en {meses} meses, "
+          f"{len(clean) / dias.nunique():.1f} tickets por día con venta, "
+          f"${clean['total'].sum() / meses:,.0f} MXN de venta promedio al mes)")
     print("Reporte de limpieza:", json.dumps(reporte, ensure_ascii=False))
 
     if args.subir:

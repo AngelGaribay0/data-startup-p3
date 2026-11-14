@@ -6,21 +6,21 @@ import pandas as pd
 
 # Agregar la ruta de los servicios para importar el módulo
 sys.path.append(str(Path(__file__).resolve().parent.parent / "services" / "worker"))
-from limpieza import CATALOGO, COSTO_HORA_TALLER, limpiar_datos_ventas  # noqa: E402
+from limpieza import CATALOGO, COSTO_HORA_TALLER, UMBRAL_ATIPICO, limpiar_datos_ventas  # noqa: E402
 
 JOYSTICK = "Cambio Joystick Drift Control"
 HDMI = "Reemplazo Puerto HDMI Consola"
 
 
-def fila(producto=JOYSTICK, fecha="2026-09-01", unidades=2, total=None):
-    """Construye un registro con el esquema de ventas_gamer_house usando el catálogo del local."""
+def fila(producto=JOYSTICK, fecha="2026-09-01", unidades=2, total=None, ticket="GH-00001"):
+    """Construye un ticket con el esquema de ventas_gamer_house usando el catálogo del local."""
     nombre_oficial = " ".join(producto.split()).casefold()
     oficial = next(p for p in CATALOGO if p.casefold() == nombre_oficial)
     cat, plat, cond, precio, costo, hxu = CATALOGO[oficial]
     u = 0 if unidades is None or pd.isna(unidades) else unidades
     horas = round(abs(u) * hxu, 1)
     return {
-        "fecha": fecha, "producto": producto, "categoria": cat, "plataforma": plat, "condicion": cond,
+        "id_ticket": ticket, "fecha": fecha, "hora": "17:30", "producto": producto, "categoria": cat, "plataforma": plat, "condicion": cond,
         "unidades": unidades, "precio_unitario": precio, "costo_unitario": costo,
         "horas_taller": horas, "dias_en_vitrina": 1, "canal_contacto": "Mostrador Local",
         "metodo_pago": "Efectivo", "calificacion_cliente": 4.7,
@@ -37,20 +37,21 @@ def test_elimina_duplicados():
 
 
 def test_imputa_nulos_con_mediana_del_producto():
-    df = pd.DataFrame([fila(fecha="2026-09-01", unidades=2), fila(fecha="2026-09-02", unidades=4),
-                       fila(fecha="2026-09-03", unidades=np.nan)])
+    df = pd.DataFrame([fila(fecha="2026-09-01", unidades=1, ticket="GH-00001"),
+                       fila(fecha="2026-09-02", unidades=3, ticket="GH-00002"),
+                       fila(fecha="2026-09-03", unidades=np.nan, ticket="GH-00003")])
     df_clean, reporte = limpiar_datos_ventas(df)
     assert reporte["nulos_imputados"] == 1
     assert df_clean["unidades"].notna().all()
-    assert df_clean.loc[df_clean["fecha"] == "2026-09-03", "unidades"].iloc[0] == 3
+    assert df_clean.loc[df_clean["id_ticket"] == "GH-00003", "unidades"].iloc[0] == 2
 
 
 def test_corrige_negativos_y_atipicos_999():
-    df = pd.DataFrame([fila(fecha="2026-09-01", unidades=-3), fila(fecha="2026-09-02", unidades=999),
-                       fila(fecha="2026-09-03", unidades=3)])
+    df = pd.DataFrame([fila(unidades=-1, ticket="GH-00001"), fila(unidades=999, ticket="GH-00002"),
+                       fila(unidades=1, ticket="GH-00003")])
     df_clean, reporte = limpiar_datos_ventas(df)
     assert (df_clean["unidades"] >= 0).all()
-    assert (df_clean["unidades"] < 500).all()
+    assert (df_clean["unidades"] < UMBRAL_ATIPICO).all()
     assert reporte["negativos_corregidos"] == 1
     assert reporte["atipicos_corregidos"] == 1
 

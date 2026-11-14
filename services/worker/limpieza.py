@@ -1,6 +1,6 @@
 """
 Módulo de limpieza automática · Gamer House Colima
-Corrige los 5 tipos de error de captura de mostrador (duplicados, faltantes,
+Cada registro es una venta u orden de reparación (un ticket). Corrige los 5 tipos de error de captura de mostrador (duplicados, faltantes,
 negativos, atípicos 999 y formato de texto) y recalcula las columnas derivadas
 (`horas_taller`, `total` y `ganancia_neta_mxn`) a partir del catálogo del local.
 
@@ -13,8 +13,8 @@ import pandas as pd
 # Costo de la hora de mesa de trabajo (insumos, desgaste y luz) en MXN
 COSTO_HORA_TALLER = 75.0
 
-# Unidades diarias imposibles para un local de 1 a 4 empleados (p. ej. el 999 de captura)
-UMBRAL_ATIPICO = 500
+# Unidades imposibles en un solo ticket de un local de 1 a 4 empleados (p. ej. el 999 de captura)
+UMBRAL_ATIPICO = 50
 
 # Catálogo oficial: producto -> (categoria, plataforma, condicion, precio, costo, horas por unidad)
 CATALOGO = {
@@ -33,7 +33,7 @@ CATALOGO = {
 }
 
 COLUMNAS = [
-    "fecha", "producto", "categoria", "plataforma", "condicion", "unidades",
+    "id_ticket", "fecha", "hora", "producto", "categoria", "plataforma", "condicion", "unidades",
     "precio_unitario", "costo_unitario", "horas_taller", "dias_en_vitrina",
     "canal_contacto", "metodo_pago", "calificacion_cliente", "total", "ganancia_neta_mxn",
 ]
@@ -75,7 +75,7 @@ def limpiar_datos_ventas(df: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
     reporte = {"registros_raw": int(len(df))}
     df_clean = df.copy()
 
-    # 1. Duplicados exactos (la misma nota capturada dos veces al pasar la libreta)
+    # 1. Duplicados exactos (el mismo ticket capturado dos veces al pasar la libreta)
     duplicados = int(df_clean.duplicated().sum())
     reporte["duplicados_eliminados"] = duplicados
     df_clean = df_clean.drop_duplicates().reset_index(drop=True)
@@ -118,6 +118,7 @@ def limpiar_datos_ventas(df: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
     df_clean = calcular_derivadas(df_clean)
 
     df_clean["fecha"] = pd.to_datetime(df_clean["fecha"]).dt.strftime("%Y-%m-%d")
-    df_clean = df_clean.sort_values(["fecha", "producto"]).reset_index(drop=True)
+    orden = [c for c in ("fecha", "hora", "id_ticket", "producto") if c in df_clean.columns]
+    df_clean = df_clean.sort_values(orden).reset_index(drop=True)
     reporte["registros_clean"] = int(len(df_clean))
     return df_clean[[c for c in COLUMNAS if c in df_clean.columns]], reporte

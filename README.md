@@ -32,9 +32,11 @@ Negocio ──CSV──► API de ingesta (FastAPI) ──► S3 raw/ ──► 
 
 ## Datos
 
-* **Periodo:** 2025-01-01 a 2026-09-30 (21 meses, 638 días).
-* **raw/:** 7,686 registros con 5 tipos de error de captura (30 duplicados, 40 NaN, 15 negativos, 10 atípicos 999, 25 de formato) más 39 totales mal multiplicados.
-* **clean/:** 7,656 registros (638 días × 12 productos/servicios).
+* **Granularidad:** un renglón por venta u orden de reparación (ticket), con folio, fecha y hora.
+* **Periodo:** 2025-01-01 a 2026-09-30 (21 meses, 638 días; hubo ventas en 623).
+* **Escala de local pequeño:** ~4.5 ventas al día, ticket mediano de $520 MXN, $57 mil a $108 mil MXN de venta al mes.
+* **raw/:** 2,899 tickets con 5 tipos de error de captura (30 duplicados, 40 NaN, 15 negativos, 10 atípicos 999, 25 de formato) más 39 totales mal multiplicados.
+* **clean/:** 2,869 tickets únicos.
 * En el repositorio solo vive la muestra `data/sample/muestra_gamer_house_100.csv`; los archivos completos se generan con `generar_ventas.py` (la carpeta `data/` está en `.gitignore`).
 
 ## Estructura del repositorio
@@ -49,7 +51,7 @@ data-startup-p3/
 │   ├── E1-dashboard.md                        # Reporte de limpieza, KPIs, FFT y recomendaciones
 │   └── captura_alerta.png                     # Evidencia de la alerta de presupuesto
 ├── data/
-│   └── sample/muestra_gamer_house_100.csv     # Muestra de 100 registros
+│   └── sample/muestra_gamer_house_100.csv     # Muestra de 100 tickets
 ├── notebooks/
 │   └── Avance1_Proyecto_Integrador_EDA.ipynb  # Auditoría, limpieza, EDA y validación FFT
 ├── services/

@@ -76,33 +76,35 @@ $$\text{Pregunta de Negocio} \longrightarrow \text{Pregunta Analítica} \longrig
 
 ## 5. Inventario de Datos
 
-El conjunto de datos de **Gamer House Colima** supera ambos criterios mínimos de la rúbrica (mínimo 12 meses o 5,000 registros), contando con **21 meses continuos de operación diaria** y **7,686 registros en bruto (`raw`)**:
+El conjunto de datos de **Gamer House Colima** supera ambos criterios mínimos de la rúbrica (mínimo 12 meses o 5,000 registros), al contar con **21 meses continuos de operación diaria** (hubo ventas en 623 de los 638 días). Cada registro es **una venta u orden de reparación (ticket)**, con la escala real de un local pequeño: unas **4.5 ventas al día**, ticket mediano de **$520 MXN** y **$57 mil a $108 mil MXN de venta al mes**:
 
 * **Fuente de Datos:** Bitácora histórica de ventas y órdenes de servicio de *Gamer House Colima*, adaptada y parametrizada con el motor estocástico del Kit de Arranque para reflejar los 12 productos/servicios reales del local y los 5 tipos de errores de captura comunes en mostrador.
 * **Periodo Temporal:** Del **1 de enero de 2025 al 30 de septiembre de 2026** (**21 meses / 638 días consecutivos**).
 * **Volumen de Registros:**
-  * **Zona `raw/` (`ventas_gamer_house_raw.csv`):** **7,686 registros** (incluye 30 filas duplicadas, 40 valores faltantes `NaN`, 15 errores lógicos negativos, 10 valores atípicos `999`, 25 errores de formato en minúsculas/espacios y 39 inconsistencias en la columna `total`).
-  * **Zona `clean/` (`ventas_gamer_house_clean.csv`):** **7,656 registros** (638 días × 12 productos/servicios diarios, 100% depurados y validados).
+  * **Zona `raw/` (`ventas_gamer_house_raw.csv`):** **2,899 tickets** (incluye 30 filas duplicadas, 40 valores faltantes `NaN`, 15 errores lógicos negativos, 10 valores atípicos `999`, 25 errores de formato en minúsculas/espacios y 39 inconsistencias en la columna `total`).
+  * **Zona `clean/` (`ventas_gamer_house_clean.csv`):** **2,869 tickets** únicos (100% depurados y validados): 44% reparaciones, 30% videojuegos, 24% accesorios y 2% consolas.
 
 ### Diccionario de Columnas del Dataset
 
 | Columna | Tipo de Dato | Descripción y Unidad |
 | :--- | :--- | :--- |
-| `fecha` | `date` (`YYYY-MM-DD`) | Fecha diaria del corte de ventas y taller (`2025-01-01` a `2026-09-30`). |
+| `id_ticket` | `string` | Folio consecutivo de la nota (`GH-00001` en adelante). |
+| `fecha` | `date` (`YYYY-MM-DD`) | Fecha de la venta o de la entrega del equipo reparado (`2025-01-01` a `2026-09-30`). |
+| `hora` | `string` (`HH:MM`) | Hora del cobro (abre de 11:00 a 21:00; domingo hasta las 17:00). |
 | `producto` | `string` (Categórica) | Nombre de los 12 productos/servicios de *Gamer House Colima*. |
 | `categoria` | `string` (Categórica) | Rubro del local: `Reparación`, `Videojuego`, `Accesorio`, `Consola`. |
 | `plataforma` | `string` (Categórica) | Ecosistema: `Multiplataforma`, `Sony`, `Nintendo`. |
 | `condicion` | `string` (Categórica) | Estado: `Servicio Taller`, `Seminuevo` o `Nuevo`. |
-| `unidades` | `int` (Numérica) | Cantidad de unidades vendidas o servicios realizados en el día. |
+| `unidades` | `int` (Numérica) | Piezas o servicios incluidos en el ticket (1 a 3). |
 | `precio_unitario` | `float` (MXN) | Precio unitario de venta al público en mostrador ($180 a $3,350 MXN). |
 | `costo_unitario` | `float` (MXN) | Costo de adquisición de la refacción o artículo tomado a cuenta ($55 a $2,200 MXN). |
-| `horas_taller` | `float` (Horas) | Horas totales de mesa de trabajo invertidas en ese lote diario. |
-| `dias_en_vitrina` | `int` (Días) | Días promedio en exhibición o espera de entrega. |
+| `horas_taller` | `float` (Horas) | Horas de mesa de trabajo invertidas en la orden. |
+| `dias_en_vitrina` | `int` (Días) | Días que el artículo estuvo en exhibición (o el equipo esperando en taller). |
 | `canal_contacto` | `string` (Categórica) | Canal: `Mostrador Local`, `WhatsApp del Local`, `Facebook Marketplace`. |
 | `metodo_pago` | `string` (Categórica) | Medio de cobro: `Efectivo`, `Transferencia SPEI`, `Terminal (Clip / MercadoPago)`. |
-| `calificacion_cliente` | `float` (1.0 a 5.0) | Calificación promedio otorgada por los clientes atendidos. |
-| `total` | `float` (MXN) | **Ingreso bruto diario por línea** (`unidades × precio_unitario`). |
-| `ganancia_neta_mxn` | `float` (MXN) | **Utilidad neta diaria** descontando costo de insumo y horas de taller. |
+| `calificacion_cliente` | `float` (1.0 a 5.0) | Calificación que dejó el cliente. |
+| `total` | `float` (MXN) | **Ingreso bruto del ticket** (`unidades × precio_unitario`). |
+| `ganancia_neta_mxn` | `float` (MXN) | **Utilidad neta del ticket**: `unidades × (precio − costo) − horas_taller × $75`. |
 
 ---
 
@@ -123,7 +125,7 @@ data-startup-gamer-house/
 │   └── E0-propuesta.md                        # Este documento de propuesta (Lean Canvas, Entrevista, Datos)
 ├── data/
 │   └── sample/
-│       └── muestra_gamer_house_100.csv        # Muestra pequeña y anonimizada (100 registros)
+│       └── muestra_gamer_house_100.csv        # Muestra pequeña y anonimizada (100 tickets)
 ├── notebooks/
 │   └── Avance1_Proyecto_Integrador_EDA.ipynb  # Exploración estadística, limpieza y validación FFT
 ├── services/

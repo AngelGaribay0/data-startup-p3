@@ -9,8 +9,8 @@ Cumple con los criterios de la Rúbrica E1 (Cómputo en la Nube + Analítica de 
 - 6 visualizaciones; CADA TÍTULO SE CALCULA CON LOS DATOS FILTRADOS y responde una pregunta con un hallazgo:
   1. Líneas (tendencia de ventas semanales y picos estacionales)
   2. Histograma (distribución del ticket con Regla de Sturges)
-  3. Mapa de calor (ingreso promedio por día de la semana vs categoría)
-  4. Dispersión (horas de taller vs ganancia neta)
+  3. Mapa de calor (ingreso promedio por día de la semana y hora)
+  4. Dispersión (horas de taller vs ganancia neta por ticket)
   5. Análisis espectral con FFT (ciclos de 7 y 15 días)
   6. Barras horizontales (ganancia neta acumulada por producto/servicio)
 - 3 recomendaciones de negocio escritas para el dueño de Gamer House Colima.
@@ -43,10 +43,10 @@ st.set_page_config(
 )
 
 DIAS_ESP = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"]
-REFACCIONES_QUINCENA = {
-    "Cambio Joystick Drift Control": "joysticks para drift",
-    "Reemplazo Puerto HDMI Consola": "puertos HDMI",
-    "Cambio Centro de Carga USB-C Switch": "centros de carga USB-C de Switch",
+REFACCIONES_QUINCENA = {  # producto -> (singular, plural)
+    "Cambio Joystick Drift Control": ("joystick para drift", "joysticks para drift"),
+    "Reemplazo Puerto HDMI Consola": ("puerto HDMI", "puertos HDMI"),
+    "Cambio Centro de Carga USB-C Switch": ("centro de carga USB-C de Switch", "centros de carga USB-C de Switch"),
 }
 
 
@@ -168,7 +168,7 @@ variacion_sem_pct = (ult_sem - prev_sem) / prev_sem * 100 if prev_sem > 0 else 0
 
 col1, col2, col3, col4 = st.columns(4)
 col1.metric("💰 Ventas del Periodo", f"{mxn(ventas_periodo)} MXN")
-col2.metric("🧾 Ticket Promedio por Lote Diario", f"{mxn(ticket_promedio)} MXN")
+col2.metric("🧾 Ticket Promedio por Venta", f"{mxn(ticket_promedio)} MXN")
 col3.metric("⭐ Producto / Servicio Estrella",
             producto_estrella if len(producto_estrella) <= 30 else producto_estrella[:28] + "…",
             f"{mxn(monto_estrella)} MXN")
@@ -179,7 +179,9 @@ st.markdown("---")
 # ==============================================================================
 # CÁLCULOS QUE ALIMENTAN LOS TÍTULOS (cada título es un hallazgo con los datos filtrados)
 # ==============================================================================
-serie_diaria = df_f.groupby("fecha")["total"].sum().sort_index()
+# Serie diaria completa: los días sin ventas cuentan como $0 (necesario para la FFT y los promedios)
+serie_diaria = df_f.groupby("fecha")["total"].sum().reindex(
+    pd.date_range(df_f["fecha"].min(), df_f["fecha"].max(), freq="D"), fill_value=0.0)
 serie_semanal = df_f.set_index("fecha").resample("W")["total"].sum()
 n_sem = len(serie_semanal)
 k = max(1, min(8, (n_sem - 2) // 2))
@@ -228,15 +230,15 @@ with c2:
     n_obs = len(datos_hist)
     k_sturges = int(1 + np.ceil(np.log2(max(1, n_obs))))
     p75, mediana, sesgo = datos_hist.quantile(0.75), datos_hist.median(), datos_hist.skew()
-    st.subheader(f"2. ¿De cuánto es una venta típica? El 75% de las ventas por línea son menores a {mxn(p75)} MXN")
+    st.subheader(f"2. ¿De cuánto es una venta típica? El 75% de las ventas son menores a {mxn(p75)} MXN")
     fig2, ax2 = plt.subplots(figsize=(7.5, 4.2))
     sns.histplot(datos_hist, bins=k_sturges, kde=True, color="#059669", ax=ax2)
     ax2.axvline(datos_hist.mean(), color="#dc2626", linestyle="--", linewidth=1.8, label=f"Media: {mxn(datos_hist.mean())}")
     ax2.axvline(mediana, color="#1e3a8a", linestyle="-.", linewidth=1.8, label=f"Mediana: {mxn(mediana)}")
     ax2.set_title(f"Ticket mediano de {mxn(mediana)} MXN con sesgo positivo ({sesgo:.2f}); "
                   f"{k_sturges} bins por Regla de Sturges", fontweight="bold", fontsize=10)
-    ax2.set_xlabel("Monto diario por producto/servicio ($ MXN)")
-    ax2.set_ylabel("Frecuencia de registros")
+    ax2.set_xlabel("Monto por venta / orden de reparación ($ MXN)")
+    ax2.set_ylabel("Número de ventas")
     ax2.legend()
     plt.tight_layout()
     st.pyplot(fig2)
@@ -247,20 +249,23 @@ c3, c4 = st.columns(2)
 with c3:
     st.subheader(f"3. ¿Cuál es mi mejor día? Los {plural_dia(dia_top)} venden {pct_top_vs_low:.0f}% más "
                  f"que los {plural_dia(dia_low)}")
+    # Ingreso promedio por día de la semana y hora = venta total en esa celda / nº de esos días en el periodo
+    n_dias_semana = pd.Series(serie_diaria.index.dayofweek).value_counts()
     df_f["dia_semana"] = df_f["fecha"].dt.dayofweek
-    tabla_calor = df_f.pivot_table(index="categoria", columns="dia_semana", values="total", aggfunc="mean")
-    tabla_calor.columns = [DIAS_ESP[c] for c in tabla_calor.columns]
-    dias_ganadores = tabla_calor.idxmax(axis=1)
-    if dias_ganadores.nunique() == 1:
-        titulo3 = f"El {dias_ganadores.iloc[0].lower()} es el día de mayor ingreso promedio en todas las categorías"
-    else:
-        titulo3 = "Día de mayor ingreso promedio por categoría: " + ", ".join(f"{c} → {d}" for c, d in dias_ganadores.items())
+    df_f["hora_num"] = pd.to_datetime(df_f["hora"], format="%H:%M").dt.hour
+    tabla_calor = df_f.pivot_table(index="dia_semana", columns="hora_num", values="total", aggfunc="sum", fill_value=0)
+    tabla_calor = tabla_calor.div(n_dias_semana.reindex(tabla_calor.index), axis=0)
+    tabla_calor.index = [DIAS_ESP[d] for d in tabla_calor.index]
+    tabla_calor.columns = [f"{h}h" for h in tabla_calor.columns]
+    dia_pico, hora_pico = tabla_calor.stack().idxmax()
+    h0 = int(hora_pico[:-1])
+    titulo3 = f"La hora pico es el {dia_pico.lower()} de {h0}:00 a {h0 + 1}:00 (≈{mxn(tabla_calor.loc[dia_pico, hora_pico])} MXN)"
     fig3, ax3 = plt.subplots(figsize=(7.5, 4.2))
-    sns.heatmap(tabla_calor, annot=True, fmt=".0f", cmap="YlOrRd", linewidths=0.6, ax=ax3,
-                cbar_kws={"label": "Ingreso promedio por línea ($ MXN)"})
+    sns.heatmap(tabla_calor, annot=True, fmt=".0f", cmap="YlOrRd", linewidths=0.6, ax=ax3, annot_kws={"size": 7},
+                cbar_kws={"label": "Ingreso promedio ($ MXN)"})
     ax3.set_title(titulo3, fontweight="bold", fontsize=10)
-    ax3.set_xlabel("Día de la semana")
-    ax3.set_ylabel("Categoría")
+    ax3.set_xlabel("Hora del día")
+    ax3.set_ylabel("")
     plt.tight_layout()
     st.pyplot(fig3)
 
@@ -281,7 +286,7 @@ with c4:
     sns.scatterplot(data=muestra_disp, x="horas_taller", y="ganancia_neta_mxn", hue="categoria",
                     alpha=0.7, s=45, ax=ax4)
     ax4.set_title(titulo4, fontweight="bold", fontsize=10)
-    ax4.set_xlabel("Horas de taller invertidas en el día")
+    ax4.set_xlabel("Horas de taller del ticket")
     ax4.set_ylabel("Ganancia neta ($ MXN)")
     ax4.legend(title="Categoría", fontsize=8)
     plt.tight_layout()
@@ -373,7 +378,8 @@ with col_rec:
     for prod, nombre in REFACCIONES_QUINCENA.items():
         por_dia_q = dias_q.loc[dias_q["producto"] == prod, "unidades"].sum() / n_fechas_q
         if por_dia_q > 0:
-            surtido.append(f"{int(np.ceil(por_dia_q * 3))} {nombre}")
+            piezas = int(np.ceil(por_dia_q * 3))
+            surtido.append(f"{piezas} {nombre[0] if piezas == 1 else nombre[1]}")
     rec1 = ("**Resurte refacciones el miércoles antes de cada quincena:** ten en cajón al menos "
             + (", ".join(surtido[:-1]) + " y " + surtido[-1] if len(surtido) > 1 else surtido[0]) + " antes de los días 14 y 29, para cubrir los 3 días de pago sin "
             "rechazar reparaciones urgentes.") if surtido else \
@@ -386,7 +392,9 @@ with col_rec:
     sw, ps, con = ("Videojuego Seminuevo Switch (First Party)", "Videojuego Seminuevo PS4/Xbox (Tier A)",
                    "Consola Seminueva Reacondicionada (PS4/Switch/Series S)")
     costo = precios["costo_unitario"]
-    rec3 = ("**Prioriza la toma a cuenta de juegos de Switch First Party y PS4/Xbox Tier A:** dejan "
-            f"{margen[sw]:.0%} y {margen[ps]:.0%} de margen con solo {mxn(costo[ps])}–{mxn(costo[sw])} de inversión "
-            f"por pieza, contra {mxn(costo[con])} inmovilizados por cada consola seminueva que deja {margen[con]:.0%}.")
+    vitrina = df.groupby("producto")["dias_en_vitrina"].median()
+    rec3 = ("**Prioriza la toma a cuenta de juegos de Switch First Party:** se venden en una mediana de "
+            f"{vitrina[sw]:.0f} días y dejan {margen[sw]:.0%} de margen con {mxn(costo[sw])} de inversión por pieza. "
+            f"Una consola seminueva inmoviliza {mxn(costo[con])} durante {vitrina[con]:.0f} días para dejar "
+            f"{margen[con]:.0%}; los juegos PS4/Xbox Tier A dejan {margen[ps]:.0%} pero tardan {vitrina[ps]:.0f} días.")
     st.markdown(f"1. {rec1}\n2. {rec2}\n3. {rec3}")

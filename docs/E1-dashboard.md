@@ -1,68 +1,111 @@
-# E1: Dashboard Empresarial y Almacenamiento en la Nube
+# E1 · Dashboard Empresarial y Almacenamiento en la Nube — Gamer House Colima
 
-**Asignaturas:** Analítica de Datos (IAD-2403) & Cómputo en la Nube (IAD-2408) 
-**Integrantes:** Garibay Hernández Ángel Eduardo | De La Cruz Ibañez Samanta Vanessa  
-**Fecha:** Octubre 2026 
+**Asignaturas:** Analítica de Datos (IAD-2403) & Cómputo en la Nube (IAD-2408)  
+**Integrantes:** Garibay Hernández Ángel Eduardo (Cloud Lead) | De La Cruz Ibañez Samanta Vanessa (Data Lead)  
+**Cliente:** Gamer House Colima — taller de reparación de consolas/controles y compra-venta de videojuegos  
+**Código:** `services/tablero/app.py` · **Notebook de soporte:** `notebooks/Avance1_Proyecto_Integrador_EDA.ipynb`
+
 ---
 
 ## 1. Arquitectura de Almacenamiento en AWS S3
 
-El almacenamiento de datos se estructuró bajo el patrón de **Data Lake** desacoplado en dos zonas formales:
+El almacenamiento sigue el patrón de **Data Lake** con dos zonas en el bucket `gamer-house-colima-datalake`:
 
-* **Zona Cruda (`s3://<bucket>/raw/`):** Almacena el archivo transaccional bruto original (`ventas_tiendita.csv`) tal como es generado por el punto de venta o el generador sintético, preservando los errores originales de captura.
-* **Zona Limpia (`s3://<bucket>/clean/`):** Contiene el conjunto de datos procesado y validado (`ventas_tiendita_clean.csv`), el cual sirve como fuente única de verdad para el tablero analítico.
+| Zona | Objeto | Contenido |
+| :--- | :--- | :--- |
+| `raw/` | `raw/ventas_gamer_house_raw.csv` | Bitácora tal como llega del mostrador: 7,686 registros con sus errores de captura. |
+| `clean/` | `clean/ventas_gamer_house_clean.csv` | Datos depurados (7,656 registros = 638 días × 12 productos/servicios). **Fuente única del dashboard.** |
+| `clean/` | `clean/reporte_limpieza.json` | Conteo de cada error corregido; el dashboard lo muestra en la barra lateral. |
 
-**Seguridad y Credenciales:**
-* Las credenciales programáticas (`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`) se administran mediante variables de entorno en un archivo `.env` local, excluido del repositorio en `.gitignore`.
-* La consola y operaciones se manejan con un usuario individual de IAM sin privilegios de cuenta raíz, manteniendo la alerta de presupuesto activa en AWS Budgets.
+**Cómo se llenan:** `python generar_ventas.py --subir` genera ambos archivos y los sube. En operación normal, la API de ingesta (`services/ingesta/main.py`) deja el CSV en `raw/`, publica un evento en SQS y el worker (`services/worker/worker.py`) escribe `clean/`.
+
+**Seguridad y credenciales:**
+* Las credenciales programáticas (`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`) y el nombre del bucket (`S3_BUCKET_NAME`) viven en `.env`, excluido del repositorio en `.gitignore`. El código nunca contiene llaves.
+* Cada integrante opera con su propio usuario IAM; la cuenta raíz tiene MFA y no se usa.
+* Alerta de presupuesto activa en AWS Budgets (`Zero-Spend Budget`, evidencia en `docs/captura_alerta.png`).
 
 ---
-## 2. Reporte Cuantitativo de Preprocesamiento y Limpieza (Analítica)
 
-Durante la fase de limpieza en el notebook `01_eda_y_limpieza.ipynb`, se identificaron y subsanaron los 5 tipos de error sembrados:
+## 2. Reporte Cuantitativo de Limpieza (Analítica)
 
-| Tipo de Error Detectado | Registros Afectados | Técnica de Corrección Aplicada |
+La limpieza vive en un solo módulo (`services/worker/limpieza.py`) que usan el worker, el notebook y las pruebas (`tests/test_limpieza.py`, 6 pruebas):
+
+| Tipo de error detectado | Registros | Técnica de corrección |
 | :--- | :---: | :--- |
-| **1. Duplicados exactos** | 30 | Eliminación de registros redundantes mediante `drop_duplicates()`. |
-| **2. Valores nulos en unidades** | 40 | Imputación estadística basada en la mediana de consumo por producto. |
-| **3. Registros negativos** | 15 | Corrección de signo a valor absoluto (`abs()`) por error de captura. |
-| **4. Valores atípicos (outliers tipo 999)** | 10 | Reemplazo de transacciones anómalas ($\ge 500$) por la mediana normal del artículo. |
-| **5. Inconsistencias de formato** | 25 | Normalización de cadenas a formato título (`str.title()`). |
-| **Coherencia lógica de cálculo** | Total dataset | Recálculo de `total = unidades * precio_unitario` para asegurar integridad. |
+| **1. Duplicados exactos** | 30 | `drop_duplicates()`: notas capturadas dos veces al pasar la libreta. |
+| **2. Faltantes (`NaN`) en `unidades`** | 40 | Mediana de unidades del mismo producto (robusta al sesgo positivo). |
+| **3. Errores lógicos (`unidades < 0`)** | 15 | Valor absoluto: error de signo, la venta sí ocurrió. |
+| **4. Atípicos (`999`)** | 10 | Unidades ≥ 500 son imposibles para el local; se reemplazan por la mediana válida del producto. |
+| **5. Formato de texto en `producto`** | 25 | Coincidencia sin mayúsculas ni espacios contra el catálogo oficial (no `str.title()`, que rompería *PS5*, *HDMI* y *USB-C*). |
+| **Totales mal multiplicados** | 39 | Recalcular `total = unidades × precio_unitario`, `horas_taller` y `ganancia_neta_mxn`. |
+
+**Resultado:** 7,686 → **7,656 registros**, sin nulos, sin negativos y con `total` coherente en el 100% de las filas.
 
 ---
-## 3. Indicadores Estratégicos (KPIs)
 
-1. **Ventas Totales del Periodo:** $3,929,171.00 MXN.
-2. **Ticket Promedio Diario:** $513.21 MXN.
-3. **Producto Estrella:** Refresco 600ml (líder absoluto en unidades e ingresos).
-4. **Variación Última Semana:** Métrica de variación calculada contra el cierre anterior para alertar fluctuaciones bruscas de rotación.
+## 3. Indicadores Clave (KPIs) — periodo completo
 
----
-## 4. Análisis Espectral con Transformada Rápida de Fourier (FFT)
+| KPI | Valor |
+| :--- | :--- |
+| Ventas del periodo (ene 2025 – sep 2026) | **$10,145,050 MXN** |
+| Ticket promedio por lote diario (líneas con venta) | **$1,574 MXN** |
+| Producto / servicio estrella por ingresos | **Videojuego Seminuevo Switch (First Party)** — $1,461,750 MXN |
+| Última semana vs. anterior (24–30 sep vs 17–23 sep 2026) | **$131,800 MXN, +36.8%** |
 
-Se aplicó la Transformada de Fourier discreta (`np.fft.rfft`) sobre la serie temporal de ventas diarias centradas:
-* **Ciclo de 7 días:** Pico dominante que evidencia la fuerte estacionalidad semanal, donde el volumen se concentra de viernes a domingo.
-* **Ciclo de 15 días:** Pico espectral secundario que demuestra empíricamente el **efecto quincena en México** (incremento drástico de liquidez los días 15, 16, 30 y 31).
-* **Relevancia operativa:** La tienda no puede distribuir sus pedidos de manera uniforme a lo largo del mes; los aprovisionamientos deben sincronizarse con los picos de frecuencia detectados.
+Todos los KPIs se recalculan al cambiar el periodo o las categorías en la barra lateral.
 
 ---
-## 5. Visualizaciones de Hallazgo y Decisiones de Negocio
 
-1. **Líneas (Tendencia):** *"Crecimiento sostenido: Las ventas muestran tendencia positiva y picos quincenales constantes"*.
-2. **Histograma (Sturges):** *"Concentración de ingresos: La mayor parte de las transacciones son menores a $1,000 MXN"*.
-3. **Mapa de Calor:** *"Patrón semanal: Sábados y domingos concentran la máxima demanda en bebidas y botanas"*.
-4. **Dispersión:** *"Relación lineal por producto: Margen de volumen consistente según categoría de precio"*.
-5. **Periodograma FFT:** *"Ciclos dominantes: La Transformada de Fourier confirma picos críticos cada 7 y 15 días"*.
-6. **Barras:** *"Participación de catálogo: Tres productos generan más del 40% del flujo de caja"*.
+## 4. Las Seis Visualizaciones (cada título responde una pregunta)
 
-### Recomendaciones Estratégicas para el Negocio
-1. **Adelantar compras de alta rotación al jueves:** Coordinar proveedores de bebidas y botanas para surtir antes del pico del viernes por la tarde.
-2. **Campañas promocionales focalizadas en quincenas:** Diseñar paquetes combinados para los días 14 y 29 de cada mes, capturando el incremento de flujo monetario identificado por la FFT.
-3. **Redistribución física del punto de venta:** Reasignar el 25% del espacio de exhibición a las 3 categorías con mayor aportación de margen.
+Los títulos del tablero **se calculan con los datos filtrados**, así que siempre dicen el hallazgo real. Con el periodo completo:
+
+| # | Tipo | Pregunta → hallazgo |
+| :---: | :--- | :--- |
+| 1 | Líneas | ¿Vamos creciendo? **Sí: las ventas semanales crecen 27% y los mejores meses son diciembre, agosto y mayo.** |
+| 2 | Histograma (Sturges, 14 bins) | ¿De cuánto es una venta típica? **El 75% de las ventas por línea son menores a $2,100 MXN** (mediana $1,180, sesgo +2.40). |
+| 3 | Mapa de calor | ¿Cuál es mi mejor día? **Los sábados venden 84% más que los martes**, en las cuatro categorías. |
+| 4 | Dispersión | ¿Cuánto me deja una hora de taller? **$192 MXN netos por hora**; reparaciones de 1.5 a 3 h dejan entre $275 y $525. |
+| 5 | Periodograma FFT | ¿Hay ciclos en mis ventas? **Uno cada 7.0 días (semana) y otro cada 15.2 días (quincena).** |
+| 6 | Barras horizontales | ¿Qué me deja más dinero? **Lideran la ganancia neta los juegos de Switch First Party y el cambio de puerto HDMI.** |
 
 ---
-## 6. Evidencia Visual del Despliegue
 
-![Panel de Indicadores](dashboard_kpis.png)
-![Análisis Espectral y Recomendaciones](dashboard_fft_recomendaciones.png)
+## 5. Análisis Espectral con FFT
+
+Se aplicó `np.fft.rfft` a la serie de 638 días de ventas diarias centrada en su media; el periodograma es $P(f) = |X(f)|^2 / N$ y el periodo $T = 1/f$:
+
+| Pico | Frecuencia | Periodo | Significado para el negocio |
+| :--- | :---: | :---: | :--- |
+| 1 (dominante) | 0.1426 ciclos/día | **7.01 días** | Ciclo semanal: viernes y sábado concentran reparaciones urgentes y venta de juegos para el fin de semana. |
+| 2 | 0.0658 ciclos/día | **15.19 días** | **Efecto quincena**: los días 15, 16, 30, 31 y 1 se vende **35% más**. El periodo no es 15 exacto porque el promedio entre pagos es 365.25 / 24 ≈ 15.2 días. |
+
+---
+
+## 6. Tres Recomendaciones para el Dueño
+
+1. **Resurte refacciones el miércoles antes de cada quincena:** ten en cajón al menos **16 joysticks para drift, 7 puertos HDMI y 8 centros de carga USB-C de Switch** antes de los días 14 y 29, para cubrir los 3 días de pago sin rechazar reparaciones urgentes.
+2. **Promoción de "Martes de Mantenimiento":** el martes es el día más flojo (**46% menos ingreso que el sábado**). Un 10% de descuento en limpieza y cambio de pasta térmica ese día empareja la carga del técnico.
+3. **Prioriza la toma a cuenta de juegos de Switch First Party y PS4/Xbox Tier A:** dejan **36% y 50% de margen** con solo $210–$480 de inversión por pieza, contra **$2,200 inmovilizados** por cada consola seminueva que deja 34%.
+
+---
+
+## 7. Cómo ejecutarlo
+
+```bash
+pip install streamlit pandas numpy matplotlib seaborn boto3 python-dotenv
+python generar_ventas.py --subir          # genera raw/ y clean/ y los sube a S3
+streamlit run services/tablero/app.py     # lee clean/ desde S3 (o data/clean/ si no hay conexión)
+```
+
+---
+
+## 8. Evidencia Visual del Despliegue
+
+<!-- Capturas del tablero de Gamer House Colima leyendo de S3. Guardar con estos nombres en docs/ -->
+![Panel de indicadores y primeras gráficas](dashboard_kpis.png)
+![Análisis espectral y recomendaciones](dashboard_fft_recomendaciones.png)
+
+---
+
+**Uso de IA generativa:** se usaron Gemini y Claude como apoyo en la lógica de limpieza, el cálculo de la FFT, los títulos dinámicos del tablero y la redacción. El equipo revisó el código y puede explicar cada paso.

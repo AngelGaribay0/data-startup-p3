@@ -1,0 +1,4 @@
+== EVIDENCIA E3 - Ingesta en Fargate -> cola FIFO -> worker Lambda (2026-11-19T03:59:44Z)
+$ curl -F file=@data/sample/corte_2026-10-01.csv http://gamer-house-alb-1101774472.us-east-1.elb.amazonaws.com:8000/ventas/csv
+{"estado":"encolado","carga_id":"d79a2c00-32e4-4bcd-9c02-fcf0e0d98373","registros":9,"s3_ubicacion":"s3://gamer-house-colima-e3/raw/20261119T035944Z_d79a2c00_corte_2026-10-01.csv","mensaje":"Archivo recibido. Aparecerá limpio en el tablero en menos de 5 minutos."}
+[HTTP 202 en 1.232038s]

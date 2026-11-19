@@ -2,7 +2,7 @@
 Prueba de carga de la API de modelos · Gamer House Colima (E3)
 
 50 usuarios simultáneos (el dueño, el encargado y el tablero de varios locales consultando a la vez):
-    locust -f tests/carga/locustfile.py --host http://<ALB>:8001 --headless -u 50 -r 5 -t 5m \
+    locust -f tests/carga/locustfile.py --host http://<ALB>:8001 --headless -u 50 -r 5 -t 10m \
            --csv docs/evidencias/e3/carga --html docs/evidencias/e3/carga.html
 Después:  python tests/carga/resumen.py docs/evidencias/e3/carga_stats.csv
 """

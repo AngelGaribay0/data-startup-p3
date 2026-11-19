@@ -1,0 +1,201 @@
+== EVIDENCIA E3 - APIs en ECS Fargate detrás del ALB (2026-11-19T04:08:35Z)
+
+$ curl http://gamer-house-alb-1101774472.us-east-1.elb.amazonaws.com:8001/health
+{
+ "status": "online",
+ "service": "modelos-api"
+}
+[HTTP 200 en 0.143767s]
+
+$ curl http://gamer-house-alb-1101774472.us-east-1.elb.amazonaws.com:8001/modelos
+{
+ "pronostico": {
+  "version": "v1",
+  "modelo": "SARIMA(0,0,0)(1,0,1)[7]",
+  "exogenas": [
+   "constante",
+   "quincena",
+   "calor_vacaciones",
+   "aguinaldo_reyes"
+  ],
+  "entrenado_en": "2026-11-19T00:47:16+00:00",
+  "desde": "2025-01-01",
+  "hasta": "2026-09-30",
+  "validacion": [
+   {
+    "modelo": "SARIMAX SARIMA(0,0,0)(1,0,1)[7] + quincena/temporada",
+    "RMSE": 1657.324207172199,
+    "MAE": 1338.8938438686496,
+    "cobertura_95": 0.9395604395604396,
+    "origenes": 13
+   },
+   {
+    "modelo": "SARIMA puro SARIMA(2,0,2)(1,0,1)[7]",
+    "RMSE": 1776.0132428795473,
+    "MAE": 1433.9987367107258,
+    "cobertura_95": 0.9285714285714286,
+    "origenes": 13
+   },
+   {
+    "modelo": "Ingenuo estacional (semana pasada)",
+    "RMSE": 2193.021435254429,
+    "MAE": 1730.9890109890111,
+    "cobertura_95": null,
+    "origenes": 13
+   }
+  ]
+ },
+ "clasificador": {
+  "version": "v1",
+  "modelo": "Naive Bayes",
+  "umbral_decision": 0.58,
+  "umbral_venta_alta_mxn": 3607.5,
+  "entrenado_en": "2026-11-19T00:47:16+00:00",
+  "F1_validacion": 0.5603864734299517,
+  "criterio": "Mayor F1 fuera de muestra en entrenamiento (TimeSeriesSplit), umbral calibrado"
+ }
+}
+[HTTP 200 en 0.140509s]
+
+$ curl http://gamer-house-alb-1101774472.us-east-1.elb.amazonaws.com:8001/pronostico?dias=7&nivel=0.95
+{
+ "modelo": "SARIMA(0,0,0)(1,0,1)[7]",
+ "version": "v1",
+ "nivel_confianza": 0.95,
+ "datos_hasta": "2026-10-01",
+ "total_esperado": 18097.68,
+ "totales": {
+  "horizonte": {
+   "total": 18097.68,
+   "limite_inferior": 9142.63,
+   "limite_superior": 27052.74
+  },
+  "proximos_7_dias": {
+   "total": 18097.68,
+   "limite_inferior": 9142.63,
+   "limite_superior": 27052.74
+  }
+ },
+ "pronostico": [
+  {
+   "fecha": "2026-10-02",
+   "dia_semana": "Viernes",
+   "venta_esperada": 2862.92,
+   "limite_inferior": 0.0,
+   "limite_superior": 6247.61
+  },
+  {
+   "fecha": "2026-10-03",
+   "dia_semana": "Sábado",
+   "venta_esperada": 4080.08,
+   "limite_inferior": 695.39,
+   "limite_superior": 7464.78
+  },
+  {
+   "fecha": "2026-10-04",
+   "dia_semana": "Domingo",
+   "venta_esperada": 2670.52,
+   "limite_inferior": 0.0,
+   "limite_superior": 6055.21
+  },
+  {
+   "fecha": "2026-10-05",
+   "dia_semana": "Lunes",
+   "venta_esperada": 2237.03,
+   "limite_inferior": 0.0,
+   "limite_superior": 5621.72
+  },
+  {
+   "fecha": "2026-10-06",
+   "dia_semana": "Martes",
+   "venta_esperada": 1426.75,
+   "limite_inferior": 0.0,
+   "limite_superior": 4811.44
+  },
+  {
+   "fecha": "2026-10-07",
+   "dia_semana": "Miércoles",
+   "venta_esperada": 2399.47,
+   "limite_inferior": 0.0,
+   "limite_superior": 5784.16
+  },
+  {
+   "fecha": "2026-10-08",
+   "dia_semana": "Jueves",
+   "venta_esperada": 2420.91,
+   "limite_inferior": 0.0,
+   "limite_superior": 5805.61
+  }
+ ]
+}
+[HTTP 200 en 0.152489s]
+
+$ curl http://gamer-house-alb-1101774472.us-east-1.elb.amazonaws.com:8001/clasificar?dias=7
+{
+ "modelo": "Naive Bayes",
+ "version": "v1",
+ "umbral_decision": 0.58,
+ "venta_alta_si_supera_mxn": 3607.5,
+ "datos_hasta": "2026-10-01",
+ "dias": [
+  {
+   "fecha": "2026-10-02",
+   "dia_semana": "Viernes",
+   "probabilidad_alta": 0.224,
+   "dia_alta_demanda": false,
+   "rezagos_pronosticados": 0
+  },
+  {
+   "fecha": "2026-10-03",
+   "dia_semana": "Sábado",
+   "probabilidad_alta": 0.67,
+   "dia_alta_demanda": true,
+   "rezagos_pronosticados": 1
+  },
+  {
+   "fecha": "2026-10-04",
+   "dia_semana": "Domingo",
+   "probabilidad_alta": 0.021,
+   "dia_alta_demanda": false,
+   "rezagos_pronosticados": 1
+  },
+  {
+   "fecha": "2026-10-05",
+   "dia_semana": "Lunes",
+   "probabilidad_alta": 0.072,
+   "dia_alta_demanda": false,
+   "rezagos_pronosticados": 1
+  },
+  {
+   "fecha": "2026-10-06",
+   "dia_semana": "Martes",
+   "probabilidad_alta": 0.0,
+   "dia_alta_demanda": false,
+   "rezagos_pronosticados": 1
+  },
+  {
+   "fecha": "2026-10-07",
+   "dia_semana": "Miércoles",
+   "probabilidad_alta": 0.029,
+   "dia_alta_demanda": false,
+   "rezagos_pronosticados": 1
+  },
+  {
+   "fecha": "2026-10-08",
+   "dia_semana": "Jueves",
+   "probabilidad_alta": 0.026,
+   "dia_alta_demanda": false,
+   "rezagos_pronosticados": 1
+  }
+ ]
+}
+[HTTP 200 en 0.182440s]
+
+$ curl http://gamer-house-alb-1101774472.us-east-1.elb.amazonaws.com:8000/health
+{
+ "status": "online",
+ "service": "ingesta-api",
+ "bucket_configurado": true,
+ "cola_configurada": true
+}
+[HTTP 200 en 0.134617s]

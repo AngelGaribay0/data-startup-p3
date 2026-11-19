@@ -124,13 +124,13 @@ Clúster local con **kind**, costo $0. Los pasos completos están en `k8s/README
 
 Se usan dos políticas porque la API responde casi siempre desde caché, así que la CPU sube poco aunque haya muchas peticiones. La política por peticiones reacciona al tráfico real.
 
-**Prueba** (`tests/carga/locustfile.py`): **50 usuarios simultáneos** durante 5 minutos, con 1-3 s entre clics. Mezcla de peticiones: 50% `/pronostico`, 30% `/clasificar`, 10% `/modelos` y 10% `/health`.
+**Prueba** (`tests/carga/locustfile.py`): **50 usuarios simultáneos** durante 10 minutos, con 1-3 s entre clics (con 5 minutos no alcanza: CloudWatch publica la métrica con 2-3 min de retraso y la alarma de escalado exige 3 minutos seguidos sobre el objetivo). Mezcla de peticiones: 50% `/pronostico`, 30% `/clasificar`, 10% `/modelos` y 10% `/health`.
 
 ```bash
 # Terminal 1: registrar cuántas tareas hay cada 15 s
 bash tests/carga/contar_tareas.sh > docs/evidencias/e3/tareas.csv
 # Terminal 2: la carga
-locust -f tests/carga/locustfile.py --host http://<alb>:8001 --headless -u 50 -r 5 -t 5m \
+locust -f tests/carga/locustfile.py --host http://<alb>:8001 --headless -u 50 -r 5 -t 10m \
        --csv docs/evidencias/e3/carga --html docs/evidencias/e3/carga.html
 python tests/carga/resumen.py docs/evidencias/e3/carga_stats.csv
 ```

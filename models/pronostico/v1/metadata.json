@@ -117,7 +117,7 @@
       "modelo": "Ingenuo estacional (semana pasada)",
       "RMSE": 2193.021435254429,
       "MAE": 1730.9890109890111,
-      "cobertura_95": NaN,
+      "cobertura_95": null,
       "origenes": 13
     }
   ]

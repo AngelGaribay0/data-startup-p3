@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import platform
 import sys
@@ -37,9 +38,21 @@ def siguiente_version(tipo: str) -> str:
     return f"v{max(existentes, default=0) + 1}"
 
 
+def _sin_nan(x):
+    """NaN/inf no son JSON válido (la API respondería 500): se guardan como null."""
+    if isinstance(x, dict):
+        return {k: _sin_nan(v) for k, v in x.items()}
+    if isinstance(x, (list, tuple)):
+        return [_sin_nan(v) for v in x]
+    if isinstance(x, float) and not math.isfinite(x):
+        return None
+    return x
+
+
 def guardar_json(ruta: Path, datos: dict):
     ruta.parent.mkdir(parents=True, exist_ok=True)
-    ruta.write_text(json.dumps(datos, indent=2, ensure_ascii=False, default=str), encoding="utf-8")
+    texto = json.dumps(_sin_nan(datos), indent=2, ensure_ascii=False, default=str, allow_nan=False)
+    ruta.write_text(texto, encoding="utf-8")
 
 
 def main():

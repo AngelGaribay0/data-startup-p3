@@ -141,7 +141,7 @@
       },
       {
         "modelo": "Regla del negocio: sábado o quincena",
-        "umbral": NaN,
+        "umbral": null,
         "F1_validacion": 0.5019607843137255,
         "exactitud": 0.75,
         "precision": 0.625,

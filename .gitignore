@@ -7,3 +7,6 @@ data/*
 !data/sample/
 .terraform/
 *.tfstate
+# E3: estado y variables locales de Terraform (contienen datos de la cuenta)
+*.tfstate.*
+terraform.tfvars

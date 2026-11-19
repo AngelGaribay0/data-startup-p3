@@ -146,8 +146,13 @@ def guardar_y_encolar(contenido: bytes, archivo: str, registros: int) -> CargaAc
 
     mensaje = {"evento": "NUEVO_ARCHIVO_VENTAS", "carga_id": carga_id, "bucket": BUCKET_NAME,
                "s3_key": s3_key, "filename": nombre, "registros": registros}
+    extra = {}
+    if QUEUE_URL.endswith(".fifo"):
+        # Cola FIFO (E3): un solo grupo ⇒ las cargas se procesan de una en una y en orden, así dos
+        # ejecuciones del worker nunca reescriben clean/ al mismo tiempo. El id evita duplicados por 5 min.
+        extra = {"MessageGroupId": "cargas-gamer-house", "MessageDeduplicationId": carga_id}
     try:
-        sqs.send_message(QueueUrl=QUEUE_URL, MessageBody=json.dumps(mensaje))
+        sqs.send_message(QueueUrl=QUEUE_URL, MessageBody=json.dumps(mensaje), **extra)
     except (ClientError, BotoCoreError) as e:
         log.error("Archivo %s guardado pero no se pudo encolar: %s", s3_key, e)
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE,

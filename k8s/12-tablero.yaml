@@ -1,0 +1,39 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tablero
+  namespace: gamer-house
+  labels: { app: tablero }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: tablero }
+  template:
+    metadata:
+      labels: { app: tablero }
+    spec:
+      containers:
+        - name: tablero
+          image: gamer-house/tablero:e3
+          imagePullPolicy: IfNotPresent
+          ports: [{ containerPort: 8501 }]
+          envFrom:
+            - configMapRef: { name: gamer-house-config }
+            - secretRef: { name: aws-credenciales }
+          resources:
+            requests: { cpu: 100m, memory: 256Mi }
+            limits: { cpu: 500m, memory: 768Mi }
+          readinessProbe:
+            httpGet: { path: /_stcore/health, port: 8501 }
+            periodSeconds: 10
+---
+# NodePort: expone el tablero fuera del clúster (en la nube sería un LoadBalancer)
+apiVersion: v1
+kind: Service
+metadata:
+  name: tablero
+  namespace: gamer-house
+spec:
+  type: NodePort
+  selector: { app: tablero }
+  ports: [{ port: 8501, targetPort: 8501, nodePort: 30851 }]

@@ -1,0 +1,7 @@
+# Worker serverless (AWS Lambda con imagen de contenedor; pandas no cabe en un .zip de 250 MB)
+#   docker build -f services/worker/Dockerfile.lambda -t gamer-house/worker-lambda .
+FROM public.ecr.aws/lambda/python:3.13
+COPY services/worker/requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+COPY services/worker/*.py ${LAMBDA_TASK_ROOT}/
+CMD ["lambda_handler.handler"]

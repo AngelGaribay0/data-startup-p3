@@ -1,0 +1,61 @@
+# API de modelos: Deployment (pods idénticos) + Service (IP estable y balanceo) + HPA (escala por CPU)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: modelos
+  namespace: gamer-house
+  labels: { app: modelos }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: modelos }
+  template:
+    metadata:
+      labels: { app: modelos }
+    spec:
+      containers:
+        - name: modelos
+          image: gamer-house/modelos:e3
+          imagePullPolicy: IfNotPresent      # la imagen se carga al clúster con "kind load docker-image"
+          ports: [{ containerPort: 8001 }]
+          envFrom:
+            - configMapRef: { name: gamer-house-config }
+            - secretRef: { name: aws-credenciales }
+          resources:
+            requests: { cpu: 100m, memory: 256Mi }   # el HPA calcula el % de CPU contra este "request"
+            limits: { cpu: 500m, memory: 512Mi }
+          readinessProbe:                             # no recibe tráfico hasta que cargó modelos y datos
+            httpGet: { path: /health, port: 8001 }
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:                              # si deja de responder, Kubernetes lo reinicia
+            httpGet: { path: /health, port: 8001 }
+            initialDelaySeconds: 20
+            periodSeconds: 15
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: modelos
+  namespace: gamer-house
+spec:
+  selector: { app: modelos }
+  ports: [{ port: 8001, targetPort: 8001 }]
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: modelos
+  namespace: gamer-house
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: modelos }
+  minReplicas: 1
+  maxReplicas: 5
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: { type: Utilization, averageUtilization: 60 }
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: 60   # espera 1 minuto antes de quitar pods (evita subir y bajar sin parar)

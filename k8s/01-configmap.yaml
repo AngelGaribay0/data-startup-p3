@@ -1,0 +1,13 @@
+# Configuración NO secreta compartida por los servicios
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: gamer-house-config
+  namespace: gamer-house
+data:
+  AWS_DEFAULT_REGION: us-east-1
+  S3_BUCKET_NAME: gamer-house-colima-datalake
+  MODELOS_ORIGEN: local          # los modelos vienen dentro de la imagen (models/vN)
+  DATOS_ORIGEN: s3               # el histórico limpio se lee de s3://<bucket>/clean/
+  DATOS_TTL: "300"
+  MODELOS_API_URL: http://modelos:8001   # DNS interno del Service "modelos"

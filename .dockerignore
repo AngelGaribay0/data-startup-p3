@@ -1,0 +1,15 @@
+# Nunca meter secretos ni datos crudos en una imagen
+.env
+.env.*
+!.env.example
+.git
+**/__pycache__
+**/.pytest_cache
+.venv
+data/raw
+notebooks
+docs
+tests
+infra/terraform/.terraform
+infra/terraform/*.tfstate*
+*.ipynb

@@ -1,0 +1,60 @@
+# Gamer House Colima · todo el sistema en local con UN comando:
+#     docker compose up --build
+# Tablero: http://localhost:8501 · API de ingesta: http://localhost:8000/docs · API de modelos: http://localhost:8001/docs
+#
+# Modelos y tablero funcionan sin AWS (leen data/clean/ y models/ del repo).
+# Ingesta y worker usan el bucket y la cola reales del .env (sin .env completo, esos dos fallan; lo demás sigue).
+name: gamer-house
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: gamerhouse
+      POSTGRES_USER: gh_admin
+      POSTGRES_PASSWORD: solo-local
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infra/db/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gh_admin -d gamerhouse"]
+      interval: 5s
+      retries: 10
+
+  ingesta:
+    build: { context: ., dockerfile: services/ingesta/Dockerfile }
+    env_file: [.env]
+    ports: ["8000:8000"]
+
+  worker:
+    build: { context: ., dockerfile: services/worker/Dockerfile }
+    env_file: [.env]
+    environment:
+      DATABASE_URL: postgresql://gh_admin:solo-local@db:5432/gamerhouse
+      WORKER_ROLE_ARN: ""          # en local usa las llaves del .env, no asume el rol de la VM
+    depends_on:
+      db: { condition: service_healthy }
+    restart: on-failure
+
+  modelos:
+    build: { context: ., dockerfile: services/modelos/Dockerfile }
+    environment:
+      MODELOS_ORIGEN: local
+      DATOS_ORIGEN: local
+      DATOS_LOCAL: /app/data/clean/ventas_gamer_house_clean.csv
+    volumes:
+      - ./data/clean:/app/data/clean:ro
+    ports: ["8001:8001"]
+
+  tablero:
+    build: { context: ., dockerfile: services/tablero/Dockerfile }
+    environment:
+      MODELOS_API_URL: http://modelos:8001   # nombre del servicio = DNS interno de la red de compose
+      S3_BUCKET_NAME: ""                       # en local lee data/clean/ (quítalo para leer de S3)
+    volumes:
+      - ./data/clean:/app/data/clean:ro
+    ports: ["8501:8501"]
+    depends_on: [modelos]
+
+volumes:
+  pgdata:

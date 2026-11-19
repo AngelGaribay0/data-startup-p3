@@ -21,7 +21,15 @@ Negocio ──CSV/JSON──► API de ingesta (FastAPI, EC2) ──► S3 raw/ 
                       services/ingesta                                              services/worker      └─► S3 clean/ ──► Tablero v2
 ```
 
-Diagrama completo, justificación de cada pieza y guía de despliegue: [`docs/E2-cimientos.md`](docs/E2-cimientos.md).
+Desde E3 todo corre en contenedores (**ECS Fargate** detrás de un balanceador), el worker es una **Lambda** disparada por
+una cola **FIFO** y la infraestructura completa se crea con **Terraform**:
+
+```
+Negocio ─► ALB :8000 ─► Ingesta (Fargate) ─► S3 raw/ + SQS FIFO ─► λ Worker ─► S3 clean/
+Dueño   ─► ALB :80   ─► Tablero v3 (Fargate) ─► API de modelos (Fargate, 1-4 tareas) ─► /pronostico /clasificar
+```
+
+Detalle de cada etapa: [`E2-cimientos.md`](docs/E2-cimientos.md) · [`E3-produccion.md`](docs/E3-produccion.md).
 
 | Pieza | Estado | Entregable |
 | :--- | :--- | :--- |
@@ -33,8 +41,13 @@ Diagrama completo, justificación de cada pieza y guía de despliegue: [`docs/E2
 | Roles IAM de mínimo privilegio (VM y worker) | ✅ | E2 |
 | Series de tiempo (descomposición, ADF, ACF/PACF) y regresión por mínimos cuadrados | ✅ | E2 |
 | Tablero v2 (tendencia de la regresión + descomposición) | ✅ | E2 |
-| Servicio de modelos `/pronostico` y `/clasificar` | ⏳ | E3 |
-| Terraform y Kubernetes | ⏳ | E3 |
+| Dockerfile por servicio + `docker-compose.yml` | ✅ | E3 |
+| Contenedores administrados (ECS Fargate + ALB) y worker serverless (Lambda) | ✅ | E3 |
+| Kubernetes (Deployment, Service, HPA) en kind | ✅ | E3 |
+| Autoescalado + prueba de carga con Locust (50 usuarios) | ✅ | E3 |
+| Terraform (bucket, colas, IAM, ECR, Lambda, ECS, ALB) | ✅ | E3 |
+| SARIMAX con banda de confianza y clasificador de días de alta demanda | ✅ | E3 |
+| API de modelos (`/pronostico`, `/clasificar`) y tablero v3 | ✅ | E3 |
 | Blindaje (IAM mínimo, KMS, VPC, CloudTrail) | ⏳ | E4 |
 
 ## Datos
@@ -57,6 +70,7 @@ data-startup-p3/
 │   ├── E0-propuesta.md                        # Lean Canvas, entrevista, cadena de preguntas, inventario de datos
 │   ├── E1-dashboard.md                        # Reporte de limpieza, KPIs, FFT y recomendaciones
 │   ├── E2-cimientos.md                        # Arquitectura, BD, API, cola, IAM, series de tiempo y regresión
+│   ├── E3-produccion.md                       # Contenedores, k8s, Lambda, autoescalado, Terraform, SARIMA y clasificador
 │   └── captura_alerta.png                     # Evidencia de la alerta de presupuesto
 ├── data/
 │   └── sample/
@@ -64,23 +78,29 @@ data-startup-p3/
 │       └── corte_2026-10-01.csv               # Corte de un día con errores, para la demo en vivo
 ├── notebooks/
 │   ├── Avance1_Proyecto_Integrador_EDA.ipynb  # Auditoría, limpieza, EDA y validación FFT
-│   └── E2_Series_de_Tiempo_y_Regresion.ipynb  # Descomposición, ADF, ACF/PACF, regresión a mano vs sklearn
+│   ├── E2_Series_de_Tiempo_y_Regresion.ipynb  # Descomposición, ADF, ACF/PACF, regresión a mano vs sklearn
+│   └── E3_SARIMA_y_Clasificacion.ipynb        # Justificación p,d,q, validación, pronóstico y clasificadores
+├── models/                                    # Modelos versionados (pronostico/vN, clasificador/vN, registro.json)
 ├── services/
 │   ├── ingesta/main.py                        # API FastAPI: CSV/JSON → S3 raw/ + evento SQS
 │   ├── worker/limpieza.py                     # Corrige los 5 tipos de error (módulo compartido)
 │   ├── worker/procesamiento.py                # Combina cortes con el histórico sin duplicar
 │   ├── worker/db.py                           # PostgreSQL: upsert de ventas en una transacción
 │   ├── worker/worker.py                       # Consume SQS (reintentos + DLQ) → RDS → S3 clean/
-│   ├── modelos/series.py                      # Series de tiempo y regresión (NumPy); /pronostico en E3
+│   ├── worker/lambda_handler.py               # El mismo worker como función Lambda (E3)
+│   ├── modelos/series.py · sarima.py          # Series de tiempo, regresión y SARIMA (NumPy/SciPy)
+│   ├── modelos/clasificador.py · entrenar.py  # Clasificador de días fuertes y entrenamiento versionado
+│   ├── modelos/app.py · servicio.py           # API de modelos: /pronostico /clasificar
 │   └── tablero/app.py                         # Dashboard empresarial en Streamlit (lee clean/)
 ├── infra/
 │   ├── aws/crear_infra_e2.sh                  # Cola + DLQ + roles IAM (CloudShell)
 │   ├── aws/politicas/                         # Políticas IAM de mínimo privilegio
 │   ├── db/schema.sql · roles.sql              # Esquema PostgreSQL y usuarios de BD
 │   ├── ec2/instalar_vm.sh · gh-*.service      # Instalación en la VM y servicios systemd
-│   └── terraform/                             # Infraestructura como código (E3)
-├── k8s/                                       # Manifiestos de Kubernetes (E3)
-└── tests/                                     # Limpieza, worker, API de ingesta y series de tiempo
+│   └── terraform/                             # IaC de E3 + desplegar.sh (prueba de fuego destroy/apply)
+├── k8s/                                       # Manifiestos de Kubernetes (Deployment, Service, HPA) para kind
+├── docker-compose.yml                         # Todo el sistema en local con un comando
+└── tests/                                     # Pruebas unitarias + tests/carga (Locust)
 ```
 
 ## Cómo ejecutar
@@ -101,7 +121,13 @@ data-startup-p3/
    cd services/worker && python worker.py
    curl -F "file=@data/sample/corte_2026-10-01.csv" http://localhost:8000/ventas/csv
    ```
-5. Pruebas:
+5. Todo en contenedores (E3):
+   ```bash
+   docker compose up --build                       # local: tablero :8501 · ingesta :8000 · modelos :8001
+   python services/modelos/entrenar.py             # reentrena y versiona models/
+   bash infra/terraform/desplegar.sh               # despliegue completo en AWS con Terraform
+   ```
+6. Pruebas:
    ```bash
    pytest tests
    ```

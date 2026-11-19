@@ -13,6 +13,8 @@ Cumple con los criterios de la Rúbrica E1 (Cómputo en la Nube + Analítica de 
   4. Dispersión (horas de taller vs ganancia neta por ticket)
   5. Análisis espectral con FFT (ciclos de 7 y 15 días)
   6. Barras horizontales (ganancia neta acumulada por producto/servicio)
+- Tablero v3 (E3): pronóstico de 7 a 30 días con banda de confianza y alerta de días de alta demanda,
+  calculados por la API de modelos en la nube (MODELOS_API_URL: /pronostico y /clasificar).
 - Tablero v2 (E2): línea de tendencia de la regresión por mínimos cuadrados y descomposición de la serie
   (tendencia + estacionalidad semanal + residuo), calculadas con services/modelos/series.py.
 - 3 recomendaciones de negocio escritas para el dueño de Gamer House Colima.
@@ -27,6 +29,7 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+import requests
 import seaborn as sns
 import streamlit as st
 
@@ -42,7 +45,7 @@ except ImportError:
     pass
 
 st.set_page_config(
-    page_title="Gamer House Colima · Dashboard Empresarial (E1)",
+    page_title="Gamer House Colima · Tablero de Decisiones",
     page_icon="🎮",
     layout="wide",
 )
@@ -189,6 +192,72 @@ col3.metric("⭐ Producto / Servicio Estrella",
             producto_estrella if len(producto_estrella) <= 30 else producto_estrella[:28] + "…",
             f"{mxn(monto_estrella)} MXN")
 col4.metric("📈 Última Semana vs. Anterior", f"{mxn(ult_sem)} MXN", f"{variacion_sem_pct:+.1f}%")
+
+st.markdown("---")
+
+# ==============================================================================
+# TABLERO v3 (E3): PRONÓSTICO Y ALERTA DE DÍAS FUERTES DESDE LA API DE MODELOS
+# ==============================================================================
+MODELOS_API_URL = os.getenv("MODELOS_API_URL", "http://localhost:8001").rstrip("/")
+
+
+@st.cache_data(ttl=120, show_spinner=False)
+def consultar_modelos(ruta: str, params: tuple):
+    r = requests.get(f"{MODELOS_API_URL}{ruta}", params=dict(params), timeout=15)
+    r.raise_for_status()
+    return r.json()
+
+
+st.header("🔮 ¿Cuánto voy a vender y qué días necesito más refacciones?")
+horizonte = st.slider("Días a pronosticar", min_value=7, max_value=30, value=14, step=1)
+try:
+    pron = consultar_modelos("/pronostico", (("dias", horizonte),))
+    clas = consultar_modelos("/clasificar", (("dias", min(horizonte, 14)),))
+except requests.RequestException as e:
+    st.warning(f"La API de modelos no respondió ({MODELOS_API_URL}): {e}. El resto del tablero sigue funcionando.")
+else:
+    tabla_p = pd.DataFrame(pron["pronostico"])
+    tabla_p["fecha"] = pd.to_datetime(tabla_p["fecha"])
+    dias_fuertes = [d for d in clas["dias"] if d["dia_alta_demanda"]]
+    k1, k2, k3 = st.columns(3)
+    semana, todo = pron["totales"]["proximos_7_dias"], pron["totales"]["horizonte"]
+    k1.metric("Venta esperada próximos 7 días", f"{mxn(semana['total'])} MXN",
+              f"rango 95%: {mxn(semana['limite_inferior'])} – {mxn(semana['limite_superior'])}", delta_color="off")
+    k2.metric(f"Venta esperada {horizonte} días", f"{mxn(todo['total'])} MXN",
+              f"rango 95%: {mxn(todo['limite_inferior'])} – {mxn(todo['limite_superior'])}", delta_color="off")
+    k3.metric("Días de alta demanda (próx. 14)", f"{len(dias_fuertes)}",
+              ", ".join(f"{d['dia_semana'][:3]} {d['fecha'][8:]}" for d in dias_fuertes[:5]) or "ninguno", delta_color="off")
+
+    c_p, c_c = st.columns([2, 1])
+    with c_p:
+        dia_top = tabla_p.loc[tabla_p["venta_esperada"].idxmax()]
+        st.subheader(f"El día más fuerte será el {dia_top['fecha'].strftime('%d/%m')} ({dia_top['dia_semana'].lower()}): "
+                     f"≈{mxn(dia_top['venta_esperada'])} MXN")
+        # El pronóstico es de TODO el negocio: la historia se dibuja sin los filtros de la barra lateral
+        historia = df.groupby("fecha")["total"].sum().iloc[-42:]
+        fig_p, ax_p = plt.subplots(figsize=(10, 4))
+        ax_p.plot(historia.index, historia.values, color="#94a3b8", lw=1.2, label="Venta real (últimas 6 semanas)")
+        ax_p.plot(tabla_p["fecha"], tabla_p["venta_esperada"], color="#1d4ed8", lw=2.4, marker="o", ms=3,
+                  label="Pronóstico")
+        ax_p.fill_between(tabla_p["fecha"], tabla_p["limite_inferior"], tabla_p["limite_superior"], color="#1d4ed8",
+                          alpha=0.15, label=f"Banda de confianza {pron['nivel_confianza']:.0%}")
+        for d in dias_fuertes:
+            ax_p.axvline(pd.Timestamp(d["fecha"]), color="#dc2626", alpha=0.25, lw=6)
+        ax_p.set_title(f"Pronóstico {pron['modelo']} (v{str(pron['version']).lstrip('v')}) · franjas rojas = alerta de día fuerte",
+                       fontweight="bold", fontsize=10)
+        ax_p.yaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: mxn(v)))
+        ax_p.legend(fontsize=8, loc="upper left")
+        plt.tight_layout()
+        st.pyplot(fig_p)
+    with c_c:
+        st.subheader("Alerta para surtir y reforzar turno")
+        alerta = pd.DataFrame(clas["dias"])[["fecha", "dia_semana", "probabilidad_alta", "dia_alta_demanda"]]
+        alerta["¿Día fuerte?"] = np.where(alerta["dia_alta_demanda"], "🔴 Sí", "—")
+        alerta["Probabilidad"] = (alerta["probabilidad_alta"] * 100).round(0).astype(int).astype(str) + "%"
+        st.dataframe(alerta[["fecha", "dia_semana", "Probabilidad", "¿Día fuerte?"]].rename(
+            columns={"fecha": "Fecha", "dia_semana": "Día"}), hide_index=True, use_container_width=True)
+        st.caption(f"Día fuerte = venta mayor a {mxn(clas['venta_alta_si_supera_mxn'])} MXN. Modelo: {clas['modelo']} "
+                   f"({clas['version']}). Datos hasta {pron['datos_hasta']}. Fuente: {MODELOS_API_URL}")
 
 st.markdown("---")
 

@@ -1,0 +1,10 @@
+fastapi>=0.110
+uvicorn[standard]>=0.29
+pandas>=2.2
+numpy>=2.0
+scipy>=1.13
+# Misma versión con la que se entrenó models/clasificador (un pickle de sklearn no es portable entre versiones)
+scikit-learn==1.9.1
+joblib>=1.4
+boto3>=1.34
+python-dotenv>=1.0

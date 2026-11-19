@@ -9,8 +9,13 @@ fastapi
 uvicorn
 python-multipart
 psycopg2-binary
-scikit-learn
+scipy
+scikit-learn==1.9.1   # misma versión con la que se entrenó models/clasificador
+joblib
+requests
 pytest
 httpx
+# Prueba de carga de E3
+locust
 # Opcional: verificación cruzada de ADF/ACF/PACF en el notebook de E2
 statsmodels

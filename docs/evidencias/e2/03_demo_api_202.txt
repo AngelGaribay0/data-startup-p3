@@ -1,0 +1,11 @@
+$ curl -s -w "\nHTTP %{http_code} en %{time_total}s\n" \
+    -F file=@data/raw/corte_2026-10-01.csv \
+    http://52.200.129.95:8000/ventas/csv
+
+{"estado":"en_cola","carga_id":"89962abd-1dd3-416f-b5e9-a7cd2d5410a4", ...}
+HTTP 202 en 0.25s
+
+# Worker (19-nov-2026 03:27:21 UTC): procesado en 0.2 s
+#   descartados -> duplicados: 1, formato: 1, totales: 1, nulos: 1
+#   ventas válidas insertadas en RDS: 8   (1-oct-2026, $4,300)
+#   clean/ventas_gamer_house_clean.csv: 2,877 filas

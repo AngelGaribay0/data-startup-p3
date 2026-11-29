@@ -6,7 +6,8 @@ COPY services/tablero/requirements.txt services/tablero/requirements.txt
 RUN pip install --no-cache-dir -r services/tablero/requirements.txt
 # El tablero usa series.py (regresión y descomposición de E2)
 COPY services/modelos/series.py services/modelos/series.py
-COPY services/tablero/app.py services/tablero/app.py
+COPY .streamlit .streamlit
+COPY services/tablero/app.py services/tablero/tecnico.py services/tablero/
 RUN useradd --create-home --uid 10001 app && mkdir -p /app/data/clean && chown -R app /app/data
 USER app
 EXPOSE 8501

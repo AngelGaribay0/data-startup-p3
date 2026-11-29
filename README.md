@@ -48,6 +48,7 @@ Detalle de cada etapa: [`E2-cimientos.md`](docs/E2-cimientos.md) · [`E3-producc
 | Terraform (bucket, colas, IAM, ECR, Lambda, ECS, ALB) | ✅ | E3 |
 | SARIMAX con banda de confianza y clasificador de días de alta demanda | ✅ | E3 |
 | API de modelos (`/pronostico`, `/clasificar`) y tablero v3 | ✅ | E3 |
+| Panel del negocio rediseñado para el dueño (gráficas simples, pestañas, recomendaciones) | ✅ | Retroalimentación E3 |
 | Blindaje (IAM mínimo, KMS, VPC, CloudTrail) | ⏳ | E4 |
 
 ## Datos
@@ -91,7 +92,8 @@ data-startup-p3/
 │   ├── modelos/series.py · sarima.py          # Series de tiempo, regresión y SARIMA (NumPy/SciPy)
 │   ├── modelos/clasificador.py · entrenar.py  # Clasificador de días fuertes y entrenamiento versionado
 │   ├── modelos/app.py · servicio.py           # API de modelos: /pronostico /clasificar
-│   └── tablero/app.py                         # Dashboard empresarial en Streamlit (lee clean/)
+│   └── tablero/app.py                         # Panel del negocio para el dueño (Streamlit + Plotly, lee clean/)
+│       tablero/tecnico.py                     # Pestaña "Análisis técnico": gráficas de E1 y E2 (FFT, regresión…)
 ├── infra/
 │   ├── aws/crear_infra_e2.sh                  # Cola + DLQ + roles IAM (CloudShell)
 │   ├── aws/politicas/                         # Políticas IAM de mínimo privilegio

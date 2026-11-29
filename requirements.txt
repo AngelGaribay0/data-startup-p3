@@ -3,6 +3,7 @@ numpy
 matplotlib
 seaborn
 streamlit
+plotly
 boto3
 python-dotenv
 fastapi

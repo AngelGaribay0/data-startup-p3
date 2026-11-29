@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
-# Despliegue completo de E3 en dos fases (también es la "prueba de fuego" después de un destroy):
-#   1) terraform crea bucket, colas, roles y repositorios ECR (sin cómputo todavía)
+# Despliegue completo (E3, blindado en E4) en dos fases (también es la "prueba de fuego" tras un destroy):
+#   1) terraform crea red, llave KMS, secretos, CloudTrail, bucket, colas, roles y repositorios ECR
 #   2) se construyen y suben las 4 imágenes a ECR
 #   3) terraform crea la Lambda, ECS Fargate, el balanceador y el autoescalado
 #   4) se suben los datos y los modelos al bucket
@@ -11,9 +11,10 @@
 set -euo pipefail
 RAIZ="$(cd "$(dirname "$0")/../.." && pwd)"
 TF="$RAIZ/infra/terraform"
-TAG="${TAG:-e3}"
+# E4: las etiquetas de ECR son inmutables, así que cada despliegue usa una etiqueta nueva
+TAG="${TAG:-e4-$(date -u +%Y%m%d%H%M)}"
 
-echo "▶ Fase 1/4: infraestructura base (bucket, colas, IAM, ECR)"
+echo "▶ Fase 1/4: red, KMS, secretos, CloudTrail, bucket, colas, IAM y ECR (etiqueta $TAG)"
 terraform -chdir="$TF" init -input=false
 terraform -chdir="$TF" apply -var desplegar_computo=false -var imagen_tag="$TAG"
 
@@ -34,7 +35,7 @@ construir modelos services/modelos/Dockerfile
 construir tablero services/tablero/Dockerfile
 construir worker-lambda services/worker/Dockerfile.lambda
 
-echo "▶ Fase 3/4: Lambda, ECS Fargate, balanceador y autoescalado"
+echo "▶ Fase 3/4: Lambda, ECS Fargate en subredes privadas, ALB HTTPS y autoescalado"
 terraform -chdir="$TF" apply -var desplegar_computo=true -var imagen_tag="$TAG"
 
 echo "▶ Fase 4/4: datos y modelos al bucket"
@@ -54,4 +55,9 @@ done
 
 echo
 terraform -chdir="$TF" output
+SECRETO="$(terraform -chdir="$TF" output -raw secreto_llave_mostrador)"
 echo "Listo. Los servicios tardan 2-3 minutos en pasar el health check del balanceador."
+echo "La llave del mostrador está en Secrets Manager ($SECRETO). Para subir ventas:"
+echo '  LLAVE=$(aws secretsmanager get-secret-value --secret-id '"$SECRETO"' --query SecretString --output text)'
+echo '  curl -k -H "X-API-Key: $LLAVE" -F file=@corte.csv '"$(terraform -chdir="$TF" output -raw url_tablero)"'ingesta/ventas/csv'
+echo "(-k solo porque el certificado es autofirmado; con dominio propio y certificado de ACM no hace falta)"

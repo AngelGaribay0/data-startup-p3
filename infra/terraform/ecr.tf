@@ -1,4 +1,5 @@
-# Un repositorio de imágenes por servicio; escaneo de vulnerabilidades al subir (base para E4)
+# Un repositorio de imágenes por servicio; escaneo de vulnerabilidades al subir.
+# E4: etiquetas inmutables (nadie puede sustituir la imagen "e4" por otra) y cifrado con la llave KMS.
 locals {
   repositorios = ["ingesta", "modelos", "tablero", "worker-lambda"]
 }
@@ -6,11 +7,16 @@ locals {
 resource "aws_ecr_repository" "repo" {
   for_each             = toset(local.repositorios)
   name                 = "${local.prefijo}/${each.key}"
-  image_tag_mutability = "MUTABLE"
+  image_tag_mutability = "IMMUTABLE"
   force_delete         = true # permite la prueba de fuego destroy/apply
 
   image_scanning_configuration {
     scan_on_push = true
+  }
+
+  encryption_configuration {
+    encryption_type = "KMS"
+    kms_key         = aws_kms_key.datos.arn
   }
 }
 

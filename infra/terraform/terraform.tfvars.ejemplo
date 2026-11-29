@@ -1,6 +1,7 @@
 # Copia como terraform.tfvars si necesitas cambiar algo (terraform.tfvars no se sube a Git)
 region      = "us-east-1"
 bucket_name = "gamer-house-colima-datalake"
-# Si Fargate falla con "not available in this Availability Zone", fija 2-3 subredes de la VPC por defecto:
-# subredes = ["subnet-aaaa", "subnet-bbbb"]
+# Con dominio propio, usa un certificado de ACM en lugar del autofirmado:
+# certificado_arn = "arn:aws:acm:us-east-1:123456789012:certificate/..."
+# limite_por_minuto = 60
 modelos_max = 4

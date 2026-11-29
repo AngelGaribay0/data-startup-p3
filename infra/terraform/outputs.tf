@@ -3,16 +3,39 @@ output "region" {
 }
 
 output "url_tablero" {
-  description = "Tablero v3 (URL pública)"
-  value       = "http://${aws_lb.principal.dns_name}"
+  description = "Panel del negocio (HTTPS)"
+  value       = "${local.url_publica}/"
 }
 
 output "url_api_ingesta" {
-  value = "http://${aws_lb.principal.dns_name}:8000/docs"
+  description = "Documentación de la API de ingesta (pide X-API-Key)"
+  value       = "${local.url_publica}/ingesta/docs"
 }
 
 output "url_api_modelos" {
-  value = local.url_modelos
+  value = "${local.url_publica}/modelos/docs"
+}
+
+output "certificado_autofirmado" {
+  description = "true si el ALB usa el certificado autofirmado (el navegador mostrará una advertencia)"
+  value       = var.certificado_arn == ""
+}
+
+output "secreto_llave_mostrador" {
+  description = "Leer la llave:  aws secretsmanager get-secret-value --secret-id <este valor> --query SecretString --output text"
+  value       = aws_secretsmanager_secret.llave_cliente["mostrador"].name
+}
+
+output "llave_kms" {
+  value = aws_kms_alias.datos.name
+}
+
+output "cloudtrail" {
+  value = aws_cloudtrail.principal.name
+}
+
+output "vpc" {
+  value = { id = aws_vpc.principal.id, publicas = aws_subnet.publica[*].id, privadas = aws_subnet.privada[*].id }
 }
 
 output "bucket" {

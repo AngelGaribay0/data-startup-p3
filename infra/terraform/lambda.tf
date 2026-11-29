@@ -2,6 +2,7 @@
 resource "aws_cloudwatch_log_group" "worker" {
   name              = "/aws/lambda/${local.prefijo}-worker"
   retention_in_days = 14
+  kms_key_id        = aws_kms_key.datos.arn # E4
 }
 
 resource "aws_lambda_function" "worker" {
@@ -12,8 +13,11 @@ resource "aws_lambda_function" "worker" {
   package_type  = "Image"
   image_uri     = "${aws_ecr_repository.repo["worker-lambda"].repository_url}:${var.imagen_tag}"
   architectures = ["x86_64"]
-  timeout       = 60   # segundos; la cola usa 360 s de visibilidad (6×)
-  memory_size   = 1024 # MB; más memoria también da más CPU (pandas)
+  timeout       = 60                    # segundos; la cola usa 360 s de visibilidad (6×)
+  memory_size   = 1024                  # MB; más memoria también da más CPU (pandas)
+  kms_key_arn   = aws_kms_key.datos.arn # E4: variables de entorno cifradas con la llave del proyecto
+  # E4: la Lambda queda fuera de la VPC a propósito: solo habla con S3 y SQS (servicios de AWS, por HTTPS) y
+  # así no necesita NAT. Riesgo aceptado y documentado en la matriz de riesgos.
 
   environment {
     variables = {

@@ -31,13 +31,32 @@ variable "desplegar_computo" {
 variable "imagen_tag" {
   description = "Etiqueta de las imágenes en ECR"
   type        = string
-  default     = "e3"
+  default     = "e4"
 }
 
-variable "subredes" {
-  description = "Subredes para ALB y Fargate. Vacío = todas las subredes de la VPC por defecto"
-  type        = list(string)
-  default     = []
+# --------------------------------------------------------------------------- E4 · blindaje
+variable "cidr_vpc" {
+  description = "Rango de la VPC propia (subredes públicas .0/.1 y privadas .10/.11)"
+  type        = string
+  default     = "10.40.0.0/16"
+}
+
+variable "certificado_arn" {
+  description = "ARN de un certificado de ACM para tu dominio. Vacío = certificado autofirmado generado por Terraform"
+  type        = string
+  default     = ""
+}
+
+variable "limite_por_minuto" {
+  description = "Peticiones por minuto por cliente en las APIs (respuesta 429 al pasarse)"
+  type        = number
+  default     = 60
+}
+
+variable "ventana_recuperacion_secretos" {
+  description = "Días para recuperar un secreto borrado (0 = borrado inmediato, útil para destroy/apply en clase)"
+  type        = number
+  default     = 0
 }
 
 variable "modelos_min" {

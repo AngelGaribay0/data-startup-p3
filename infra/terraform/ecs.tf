@@ -1,104 +1,129 @@
 # Contenedores administrados: ECS Fargate (sin servidores que parchar) detrás de un balanceador (ALB).
-# Un solo ALB con un puerto por servicio: 80 tablero · 8000 ingesta · 8001 modelos.
+#
+# E4 · Blindaje
+#   * Un solo puerto abierto a internet: 443 (HTTPS, TLS 1.2/1.3). E3 tenía 80, 8000 y 8001 en HTTP.
+#   * Rutas por prefijo en el mismo 443:  /ingesta/* → API de ingesta · /modelos/* → API de modelos · / → tablero
+#   * Las tareas viven en subredes PRIVADAS, sin IP pública, y solo aceptan tráfico del balanceador.
+#   * Las llaves llegan como ARN de Secrets Manager; ninguna va en variables de entorno.
 locals {
   servicios = {
-    tablero = { puerto = 8501, publico = 80, salud = "/_stcore/health", cpu = 512, memoria = 1024 }
-    ingesta = { puerto = 8000, publico = 8000, salud = "/health", cpu = 256, memoria = 512 }
-    modelos = { puerto = 8001, publico = 8001, salud = "/health", cpu = 512, memoria = 1024 }
+    tablero = { puerto = 8501, ruta = "", salud = "/_stcore/health", cpu = 512, memoria = 1024 }
+    ingesta = { puerto = 8000, ruta = "/ingesta", salud = "/health", cpu = 256, memoria = 512 }
+    modelos = { puerto = 8001, ruta = "/modelos", salud = "/health", cpu = 512, memoria = 1024 }
   }
   servicios_activos = { for k, v in local.servicios : k => v if var.desplegar_computo }
-  url_modelos       = "http://${aws_lb.principal.dns_name}:8001"
+  url_publica       = "https://${aws_lb.principal.dns_name}"
+  ca_propia         = var.certificado_arn == "" ? tls_self_signed_cert.alb[0].cert_pem : ""
 
   entorno = {
     tablero = {
-      AWS_DEFAULT_REGION = var.region
-      S3_BUCKET_NAME     = aws_s3_bucket.datalake.bucket
-      MODELOS_API_URL    = local.url_modelos
+      AWS_DEFAULT_REGION         = var.region
+      S3_BUCKET_NAME             = aws_s3_bucket.datalake.bucket
+      MODELOS_API_URL            = "${local.url_publica}/modelos" # HTTPS también entre servicios
+      MODELOS_API_KEY_SECRET_ARN = aws_secretsmanager_secret.llave_cliente["tablero"].arn
+      MODELOS_CA_PEM             = local.ca_propia # certificado PÚBLICO del ALB (no es secreto)
     }
     ingesta = {
-      AWS_DEFAULT_REGION = var.region
-      S3_BUCKET_NAME     = aws_s3_bucket.datalake.bucket
-      SQS_QUEUE_URL      = aws_sqs_queue.ingesta.url
+      AWS_DEFAULT_REGION  = var.region
+      S3_BUCKET_NAME      = aws_s3_bucket.datalake.bucket
+      SQS_QUEUE_URL       = aws_sqs_queue.ingesta.url
+      ROOT_PATH           = "/ingesta"
+      API_KEYS_SECRET_ARN = aws_secretsmanager_secret.hashes["ingesta"].arn
+      LIMITE_POR_MINUTO   = tostring(var.limite_por_minuto)
     }
     modelos = {
-      AWS_DEFAULT_REGION = var.region
-      S3_BUCKET_NAME     = aws_s3_bucket.datalake.bucket
-      MODELOS_ORIGEN     = "local" # los modelos vienen en la imagen (models/vN)
-      DATOS_ORIGEN       = "s3"
-      DATOS_TTL          = "120"
+      AWS_DEFAULT_REGION  = var.region
+      S3_BUCKET_NAME      = aws_s3_bucket.datalake.bucket
+      MODELOS_ORIGEN      = "local" # los modelos vienen en la imagen (models/vN)
+      DATOS_ORIGEN        = "s3"
+      DATOS_TTL           = "120"
+      ROOT_PATH           = "/modelos"
+      API_KEYS_SECRET_ARN = aws_secretsmanager_secret.hashes["modelos"].arn
+      LIMITE_POR_MINUTO   = tostring(var.limite_por_minuto * 10) # el tablero hace varias consultas por visita
     }
   }
 }
 
 resource "aws_ecs_cluster" "principal" {
   name = local.prefijo
+  setting {
+    name  = "containerInsights"
+    value = "enabled" # métricas por tarea para detectar abuso o fallas
+  }
 }
 
 resource "aws_cloudwatch_log_group" "ecs" {
   name              = "/ecs/${local.prefijo}"
-  retention_in_days = 14
+  retention_in_days = 30
+  kms_key_id        = aws_kms_key.datos.arn
 }
 
 # ------------------------------------------------------------------------------ red
 resource "aws_security_group" "alb" {
   name        = "${local.prefijo}-alb"
-  description = "Entrada publica al balanceador (E4: solo 443)"
-  vpc_id      = data.aws_vpc.default.id
+  description = "Internet solo entra por 443 (HTTPS); el ALB solo sale hacia las tareas"
+  vpc_id      = aws_vpc.principal.id
+}
 
-  dynamic "ingress" {
-    for_each = local.servicios
-    content {
-      description = ingress.key
-      from_port   = ingress.value.publico
-      to_port     = ingress.value.publico
-      protocol    = "tcp"
-      cidr_blocks = ["0.0.0.0/0"]
-    }
-  }
+resource "aws_vpc_security_group_ingress_rule" "alb_https" {
+  security_group_id = aws_security_group.alb.id
+  description       = "HTTPS desde internet"
+  cidr_ipv4         = "0.0.0.0/0"
+  ip_protocol       = "tcp"
+  from_port         = 443
+  to_port           = 443
+}
 
-  egress {
-    from_port   = 0
-    to_port     = 0
-    protocol    = "-1"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
+resource "aws_vpc_security_group_egress_rule" "alb_a_tareas" {
+  for_each                     = local.servicios
+  security_group_id            = aws_security_group.alb.id
+  description                  = "Hacia ${each.key}"
+  referenced_security_group_id = aws_security_group.tareas.id
+  ip_protocol                  = "tcp"
+  from_port                    = each.value.puerto
+  to_port                      = each.value.puerto
 }
 
 resource "aws_security_group" "tareas" {
   name        = "${local.prefijo}-tareas"
-  description = "Los contenedores solo aceptan trafico que viene del balanceador"
-  vpc_id      = data.aws_vpc.default.id
+  description = "Los contenedores solo aceptan trafico del balanceador y solo salen por HTTPS"
+  vpc_id      = aws_vpc.principal.id
+}
 
-  ingress {
-    description     = "Solo desde el ALB"
-    from_port       = 8000
-    to_port         = 8501
-    protocol        = "tcp"
-    security_groups = [aws_security_group.alb.id]
-  }
+resource "aws_vpc_security_group_ingress_rule" "tareas_desde_alb" {
+  for_each                     = local.servicios
+  security_group_id            = aws_security_group.tareas.id
+  description                  = "${each.key} solo desde el ALB"
+  referenced_security_group_id = aws_security_group.alb.id
+  ip_protocol                  = "tcp"
+  from_port                    = each.value.puerto
+  to_port                      = each.value.puerto
+}
 
-  egress {
-    from_port   = 0
-    to_port     = 0
-    protocol    = "-1"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
+resource "aws_vpc_security_group_egress_rule" "tareas_https" {
+  security_group_id = aws_security_group.tareas.id
+  description       = "Solo HTTPS de salida (ECR, S3, SQS, Secrets Manager, el propio ALB)"
+  cidr_ipv4         = "0.0.0.0/0"
+  ip_protocol       = "tcp"
+  from_port         = 443
+  to_port           = 443
 }
 
 resource "aws_lb" "principal" {
-  name               = "${local.prefijo}-alb"
-  load_balancer_type = "application"
-  security_groups    = [aws_security_group.alb.id]
-  subnets            = local.subredes
+  name                       = "${local.prefijo}-alb"
+  load_balancer_type         = "application"
+  security_groups            = [aws_security_group.alb.id]
+  subnets                    = aws_subnet.publica[*].id
+  drop_invalid_header_fields = true # defiende contra contrabando de peticiones HTTP
 }
 
 resource "aws_lb_target_group" "svc" {
   for_each             = local.servicios
   name                 = "${local.prefijo}-${each.key}"
   port                 = each.value.puerto
-  protocol             = "HTTP"
+  protocol             = "HTTP" # el TLS termina en el ALB; de ahí a la tarea es tráfico interno de la VPC
   target_type          = "ip"
-  vpc_id               = data.aws_vpc.default.id
+  vpc_id               = aws_vpc.principal.id
   deregistration_delay = 15
 
   health_check {
@@ -115,13 +140,31 @@ resource "aws_lb_target_group" "svc" {
   }
 }
 
-resource "aws_lb_listener" "svc" {
-  for_each          = local.servicios
+resource "aws_lb_listener" "https" {
   load_balancer_arn = aws_lb.principal.arn
-  port              = each.value.publico
-  protocol          = "HTTP" # E4: HTTPS con certificado
+  port              = 443
+  protocol          = "HTTPS"
+  ssl_policy        = "ELBSecurityPolicy-TLS13-1-2-2021-06" # solo TLS 1.2 y 1.3 con cifrados fuertes
+  certificate_arn   = var.certificado_arn != "" ? var.certificado_arn : aws_acm_certificate.propio[0].arn
 
   default_action {
+    type             = "forward"
+    target_group_arn = aws_lb_target_group.svc["tablero"].arn
+  }
+}
+
+resource "aws_lb_listener_rule" "api" {
+  for_each     = { for k, v in local.servicios : k => v if v.ruta != "" }
+  listener_arn = aws_lb_listener.https.arn
+  priority     = each.key == "ingesta" ? 10 : 20
+
+  condition {
+    path_pattern {
+      values = [each.value.ruta, "${each.value.ruta}/*"]
+    }
+  }
+
+  action {
     type             = "forward"
     target_group_arn = aws_lb_target_group.svc[each.key].arn
   }
@@ -144,11 +187,12 @@ resource "aws_ecs_task_definition" "svc" {
   }
 
   container_definitions = jsonencode([{
-    name         = each.key
-    image        = "${aws_ecr_repository.repo[each.key].repository_url}:${var.imagen_tag}"
-    essential    = true
-    portMappings = [{ containerPort = each.value.puerto, protocol = "tcp" }]
-    environment  = [for k, v in local.entorno[each.key] : { name = k, value = v }]
+    name                   = each.key
+    image                  = "${aws_ecr_repository.repo[each.key].repository_url}:${var.imagen_tag}"
+    essential              = true
+    readonlyRootFilesystem = false # Streamlit y uvicorn escriben en /tmp
+    portMappings           = [{ containerPort = each.value.puerto, protocol = "tcp" }]
+    environment            = [for k, v in local.entorno[each.key] : { name = k, value = v } if v != ""]
     logConfiguration = {
       logDriver = "awslogs"
       options = {
@@ -170,9 +214,9 @@ resource "aws_ecs_service" "svc" {
   health_check_grace_period_seconds = 90
 
   network_configuration {
-    subnets          = local.subredes
+    subnets          = aws_subnet.privada[*].id
     security_groups  = [aws_security_group.tareas.id]
-    assign_public_ip = true # sin NAT (costo $0); E4 los mueve a subredes privadas
+    assign_public_ip = false # E4: sin IP pública; salen por el NAT y entran solo por el ALB
   }
 
   load_balancer {
@@ -190,7 +234,7 @@ resource "aws_ecs_service" "svc" {
     ignore_changes = [desired_count] # lo decide el autoescalado, no Terraform
   }
 
-  depends_on = [aws_lb_listener.svc]
+  depends_on = [aws_lb_listener.https, aws_lb_listener_rule.api, aws_nat_gateway.principal]
 }
 
 # ---------------------------------------------------------------------- autoescalado

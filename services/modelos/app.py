@@ -1,5 +1,8 @@
 """
-API de modelos · Gamer House Colima (E3)
+API de modelos · Gamer House Colima (E3, protegida en E4)
+
+Todas las rutas, salvo /health y /docs, piden la llave del cliente en X-API-Key y tienen límite de
+peticiones por minuto (services/comun/seguridad.py). En la nube solo el tablero tiene una llave.
 
     GET /pronostico?dias=14&nivel=0.95   venta esperada por día con banda de confianza (SARIMAX)
     GET /clasificar?dias=7               probabilidad de día de alta demanda (o ?fecha=AAAA-MM-DD)
@@ -12,10 +15,15 @@ Ejecutar desde services/modelos:  uvicorn app:app --host 0.0.0.0 --port 8001
 from __future__ import annotations
 
 import logging
+import os
+import sys
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, Query, status
+from fastapi import Depends, FastAPI, HTTPException, Query, status
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "comun"))  # en el contenedor va junto a app.py
+from seguridad import Guardia  # noqa: E402
 
 try:
     from dotenv import load_dotenv
@@ -40,8 +48,10 @@ async def ciclo_de_vida(app: FastAPI):
 app = FastAPI(
     title="Gamer House Colima · API de Modelos",
     description="Pronóstico de venta diaria (SARIMAX con banda de confianza) y clasificación de días de alta demanda.",
-    version="1.0.0",
+    version="1.1.0",
+    root_path=os.getenv("ROOT_PATH", ""),  # E4: detrás del ALB vive en /ingesta o /modelos
     lifespan=ciclo_de_vida,
+    dependencies=[Depends(Guardia())],
 )
 
 

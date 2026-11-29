@@ -1,14 +1,16 @@
 """
-API de ingesta · Gamer House Colima (E2)
+API de ingesta · Gamer House Colima (E2, blindada en E4)
 
 Recibe las ventas del local y las deja en la nube SIN hacer esperar al usuario:
-  1. valida la entrada (formato, columnas, tipos, tamaño)
-  2. guarda el archivo tal como llegó en s3://<bucket>/raw/
-  3. publica un mensaje en la cola SQS y responde 202 (Aceptado) de inmediato
+  1. exige una llave de cliente (X-API-Key) y aplica un límite de peticiones por cliente (E4)
+  2. valida la FORMA (formato, columnas, tamaño) y el CONTENIDO de cada registro (E4, validacion.py)
+  3. guarda los registros aceptados en s3://<bucket>/raw/ y los rechazados, con su motivo, en rechazados/
+  4. publica un mensaje en la cola SQS y responde 202 (Aceptado) de inmediato
 El worker limpia los datos después, a su ritmo.
 
-La API valida la FORMA de los datos; el CONTENIDO (negativos, 999, nombres mal escritos)
-lo corrige el worker con limpieza.py, porque raw/ debe guardar lo que el negocio realmente capturó.
+Lo imposible (fechas futuras, productos inventados, unidades negativas o 999, precios absurdos) se rechaza
+aquí, antes de llegar al modelo: es la defensa contra el envenenamiento de datos. Lo corregible (mayúsculas,
+espacios, totales mal multiplicados, unidades vacías) lo sigue arreglando el worker con limpieza.py.
 
 Documentación interactiva (OpenAPI): http://<ip-de-la-vm>:8000/docs
 Ejecutar:  cd services/ingesta && uvicorn main:app --host 0.0.0.0 --port 8000
@@ -25,13 +27,20 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import List, Optional
 
+import sys
+
 import boto3
 from botocore.exceptions import BotoCoreError, ClientError
 from dotenv import load_dotenv
-from fastapi import FastAPI, File, HTTPException, UploadFile, status
+from fastapi import Depends, FastAPI, File, HTTPException, UploadFile, status
 from pydantic import BaseModel, Field
 
-load_dotenv(Path(__file__).resolve().parent.parent.parent / ".env")
+_AQUI = Path(__file__).resolve().parent
+sys.path.insert(0, str(_AQUI.parent / "comun"))  # en el contenedor seguridad.py se copia junto a main.py
+from seguridad import Guardia  # noqa: E402
+from validacion import separar  # noqa: E402
+
+load_dotenv(_AQUI.parent.parent / ".env")
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [ingesta] %(levelname)s %(message)s")
 log = logging.getLogger("ingesta")
 
@@ -55,12 +64,18 @@ COLUMNAS_CSV = [
     "metodo_pago", "calificacion_cliente", "total", "ganancia_neta_mxn",
 ]
 
+guardia = Guardia()
 app = FastAPI(
     title="Gamer House Colima · API de Ingesta",
     description=("Recibe los cortes de ventas y órdenes de reparación del local, los guarda en el data lake "
                  "(`raw/`) y los encola en SQS para su limpieza asíncrona. Responde **202 Accepted**: el "
-                 "procesamiento ocurre después en el worker."),
-    version="3.0.0",
+                 "procesamiento ocurre después en el worker.\n\n"
+                 "**Seguridad (E4):** todas las rutas de carga piden la llave del cliente en el encabezado "
+                 "`X-API-Key` y tienen un límite de peticiones por minuto (429 al pasarse). Los registros "
+                 "imposibles se rechazan con su motivo y no llegan al modelo."),
+    version="4.0.0",
+    root_path=os.getenv("ROOT_PATH", ""),  # E4: detrás del ALB vive en /ingesta o /modelos
+    dependencies=[Depends(guardia)],
     openapi_tags=[{"name": "ingesta", "description": "Carga de ventas"},
                   {"name": "salud", "description": "Monitoreo del servicio"}],
 )
@@ -92,17 +107,25 @@ class LoteVentas(BaseModel):
     ventas: List[VentaEntrada] = Field(..., min_length=1, max_length=MAX_VENTAS_JSON)
 
 
+class Rechazo(BaseModel):
+    linea: int
+    id_ticket: Optional[str] = None
+    motivos: List[str]
+
+
 class CargaAceptada(BaseModel):
     estado: str = Field(..., examples=["encolado"])
     carga_id: str
-    registros: int
+    registros: int = Field(..., description="Registros aceptados y encolados")
+    rechazados: int = Field(0, description="Registros imposibles que no se guardaron en raw/")
+    motivos_rechazo: List[Rechazo] = Field(default_factory=list, description="Los primeros 20 rechazos")
     s3_ubicacion: str
     mensaje: str
 
 
 # ------------------------------------------------------------------------ utilidades
-def validar_csv(contenido: bytes) -> int:
-    """Revisa codificación, encabezado y filas. Devuelve el número de registros."""
+def validar_csv(contenido: bytes) -> tuple[list[str], list[tuple[int, dict]]]:
+    """Revisa codificación, encabezado y filas. Devuelve (encabezado, [(línea, registro), …])."""
     try:
         texto = contenido.decode("utf-8-sig")
     except UnicodeDecodeError:
@@ -114,19 +137,59 @@ def validar_csv(contenido: bytes) -> int:
     faltantes = [c for c in COLUMNAS_REQUERIDAS if c not in encabezado]
     if faltantes:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, f"Faltan columnas en el CSV: {faltantes}")
-    filas = 0
+    filas = []
     for n, fila in enumerate(lector, start=2):
         if not any(c.strip() for c in fila):
             continue
         if len(fila) != len(encabezado):
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY,
                                 f"La línea {n} tiene {len(fila)} columnas y el encabezado {len(encabezado)}.")
-        filas += 1
-        if filas > MAX_FILAS:
+        filas.append((n, dict(zip(encabezado, fila))))
+        if len(filas) > MAX_FILAS:
             raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, f"Máximo {MAX_FILAS:,} registros por carga.")
-    if filas == 0:
+    if not filas:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "El CSV no trae registros.")
-    return filas
+    return encabezado, filas
+
+
+def a_csv(encabezado: list[str], filas: list[dict], extra: list[str] | None = None) -> bytes:
+    buffer = io.StringIO()
+    escritor = csv.DictWriter(buffer, fieldnames=encabezado + (extra or []), extrasaction="ignore")
+    escritor.writeheader()
+    escritor.writerows(filas)
+    return buffer.getvalue().encode("utf-8")
+
+
+def filtrar_y_encolar(encabezado: list[str], filas: list[tuple[int, dict]], archivo: str) -> CargaAceptada:
+    """Aplica las reglas de contenido; guarda los rechazos aparte y encola solo lo aceptado."""
+    aceptadas, rechazadas = separar(filas)
+    resumen = [Rechazo(linea=r["linea"], id_ticket=r["id_ticket"], motivos=r["motivos"]) for r in rechazadas[:20]]
+    if rechazadas:
+        log.warning("%s: %d registros rechazados por reglas de contenido", archivo, len(rechazadas))
+        guardar_rechazos(encabezado, rechazadas, archivo)
+    if not aceptadas:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY,
+                            {"mensaje": "Ningún registro pasó la validación; no se guardó nada.",
+                             "rechazados": len(rechazadas), "motivos_rechazo": [m.model_dump() for m in resumen]})
+    respuesta = guardar_y_encolar(a_csv(encabezado, aceptadas), archivo, len(aceptadas))
+    respuesta.rechazados, respuesta.motivos_rechazo = len(rechazadas), resumen
+    if rechazadas:
+        respuesta.mensaje += f" Se rechazaron {len(rechazadas)} registros imposibles; revisa motivos_rechazo."
+    return respuesta
+
+
+def guardar_rechazos(encabezado: list[str], rechazadas: list[dict], archivo: str) -> None:
+    """Deja los rechazos en rechazados/ para auditoría (si falla, no detiene la carga de lo válido)."""
+    if not BUCKET_NAME:
+        return
+    filas = [{**r["fila"], "linea": r["linea"], "motivos": " | ".join(r["motivos"])} for r in rechazadas]
+    marca = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    clave = f"rechazados/{marca}_{Path(archivo).name.replace(' ', '_')}"
+    try:
+        s3.put_object(Bucket=BUCKET_NAME, Key=clave, Body=a_csv(encabezado, filas, ["linea", "motivos"]),
+                      ContentType="text/csv")
+    except (ClientError, BotoCoreError) as e:
+        log.error("No se pudieron guardar los rechazos en %s: %s", clave, e)
 
 
 def guardar_y_encolar(contenido: bytes, archivo: str, registros: int) -> CargaAceptada:
@@ -178,7 +241,8 @@ def health():
 
 @app.post("/ventas/csv", tags=["ingesta"], status_code=status.HTTP_202_ACCEPTED, response_model=CargaAceptada,
           summary="Subir el corte de ventas en CSV",
-          responses={400: {"description": "No es un CSV"}, 413: {"description": "Archivo demasiado grande"},
+          responses={400: {"description": "No es un CSV"}, 401: {"description": "Falta la llave X-API-Key o no es válida"},
+                     413: {"description": "Archivo demasiado grande"}, 429: {"description": "Límite de peticiones superado"},
                      422: {"description": "CSV mal formado o sin columnas requeridas"},
                      503: {"description": "S3 o SQS no disponibles"}})
 async def subir_csv(file: UploadFile = File(..., description="CSV con las columnas de ventas_gamer_house")):
@@ -187,8 +251,8 @@ async def subir_csv(file: UploadFile = File(..., description="CSV con las column
     contenido = await file.read(MAX_BYTES + 1)
     if len(contenido) > MAX_BYTES:
         raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, "El archivo supera 5 MB.")
-    registros = validar_csv(contenido)
-    return guardar_y_encolar(contenido, file.filename, registros)
+    encabezado, filas = validar_csv(contenido)
+    return filtrar_y_encolar(encabezado, filas, file.filename)
 
 
 @app.post("/upload", include_in_schema=False, status_code=status.HTTP_202_ACCEPTED)
@@ -199,14 +263,12 @@ async def upload_compatibilidad(file: UploadFile = File(...)):
 
 @app.post("/ventas", tags=["ingesta"], status_code=status.HTTP_202_ACCEPTED, response_model=CargaAceptada,
           summary="Registrar ventas en JSON (punto de venta o app)",
-          responses={422: {"description": "Algún campo no cumple el formato"},
+          responses={401: {"description": "Falta la llave X-API-Key o no es válida"},
+                     422: {"description": "Algún campo no cumple el formato o todos los registros se rechazaron"},
+                     429: {"description": "Límite de peticiones superado"},
                      503: {"description": "S3 o SQS no disponibles"}})
 def registrar_ventas(lote: LoteVentas):
-    buffer = io.StringIO()
-    escritor = csv.DictWriter(buffer, fieldnames=COLUMNAS_CSV)
-    escritor.writeheader()
-    for venta in lote.ventas:
-        escritor.writerow(venta.model_dump(mode="json"))
-    contenido = buffer.getvalue().encode("utf-8")
+    filas = [(i, {k: ("" if v is None else v) for k, v in venta.model_dump(mode="json").items()})
+             for i, venta in enumerate(lote.ventas, start=1)]
     nombre = f"api_{lote.ventas[0].fecha.isoformat()}_{len(lote.ventas)}ventas.csv"
-    return guardar_y_encolar(contenido, nombre, len(lote.ventas))
+    return filtrar_y_encolar(COLUMNAS_CSV, filas, nombre)

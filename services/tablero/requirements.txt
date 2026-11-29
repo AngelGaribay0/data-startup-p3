@@ -1,9 +1,10 @@
-streamlit>=1.50
+streamlit>=1.67
 plotly>=5.22
 pandas>=2.2
 numpy>=2.0
 matplotlib>=3.8
 seaborn>=0.13
-requests>=2.31
+requests>=2.33
 boto3>=1.34
-python-dotenv>=1.0
+python-dotenv>=1.2.2
+pillow>=13.0            # E4: dependencia de streamlit/matplotlib; < 13 tiene 76 vulnerabilidades conocidas

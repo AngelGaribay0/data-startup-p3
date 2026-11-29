@@ -230,9 +230,34 @@ def cargar_datos_clean():
 MODELOS_API_URL = os.getenv("MODELOS_API_URL", "http://localhost:8001").rstrip("/")
 
 
+@st.cache_resource(ttl=300)
+def llave_modelos() -> str:
+    """Llave del tablero para la API de modelos: Secrets Manager en la nube o variable en local (E4)."""
+    arn = os.getenv("MODELOS_API_KEY_SECRET_ARN")
+    if arn:
+        import boto3
+        sm = boto3.client("secretsmanager", region_name=os.getenv("AWS_DEFAULT_REGION", "us-east-1"))
+        return sm.get_secret_value(SecretId=arn)["SecretString"]
+    return os.getenv("MODELOS_API_KEY", "")
+
+
+@st.cache_resource
+def verificacion_tls():
+    """E4: el tablero habla con la API de modelos por HTTPS. Si el ALB usa un certificado propio (sin dominio),
+    MODELOS_CA_PEM trae ese certificado público y se confía solo en él; si no, se usan las CA del sistema."""
+    pem = os.getenv("MODELOS_CA_PEM", "").strip()
+    if not pem:
+        return True
+    import tempfile
+    archivo = Path(tempfile.gettempdir()) / "ca_modelos.pem"
+    archivo.write_text(pem + "\n", encoding="utf-8")
+    return str(archivo)
+
+
 @st.cache_data(ttl=120, show_spinner=False)
 def consultar_modelos(ruta: str, params: tuple):
-    r = requests.get(f"{MODELOS_API_URL}{ruta}", params=dict(params), timeout=15)
+    r = requests.get(f"{MODELOS_API_URL}{ruta}", params=dict(params), timeout=15,
+                     headers={"X-API-Key": llave_modelos()}, verify=verificacion_tls())
     r.raise_for_status()
     return r.json()
 

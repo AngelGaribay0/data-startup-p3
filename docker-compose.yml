@@ -41,6 +41,8 @@ services:
     environment:
       MODELOS_ORIGEN: local
       DATOS_ORIGEN: local
+      API_AUTH: ${API_AUTH:-off}                 # E4: en local se puede apagar; en la nube siempre va encendida
+      API_KEYS_SHA256: ${API_KEYS_SHA256:-}      # {"tablero": "<sha256 de la llave>"} si API_AUTH=on
       DATOS_LOCAL: /app/data/clean/ventas_gamer_house_clean.csv
     volumes:
       - ./data/clean:/app/data/clean:ro
@@ -50,6 +52,7 @@ services:
     build: { context: ., dockerfile: services/tablero/Dockerfile }
     environment:
       MODELOS_API_URL: http://modelos:8001   # nombre del servicio = DNS interno de la red de compose
+      MODELOS_API_KEY: ${MODELOS_API_KEY:-}    # E4: llave del tablero para la API de modelos
       S3_BUCKET_NAME: ""                       # en local lee data/clean/ (quítalo para leer de S3)
     volumes:
       - ./data/clean:/app/data/clean:ro

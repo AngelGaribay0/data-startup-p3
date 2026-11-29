@@ -6,8 +6,9 @@ WORKDIR /app/services/ingesta
 COPY services/ingesta/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY services/ingesta/ .
+COPY services/comun/*.py ./   # E4: autenticación y límite de peticiones
 RUN useradd --create-home --uid 10001 app
 USER app
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=3s CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"
-CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2"]
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]  # E4: el límite por cliente vive en memoria; se escala con tareas

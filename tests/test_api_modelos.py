@@ -19,8 +19,11 @@ def cliente():
     os.environ.update({"MODELOS_ORIGEN": "local", "DATOS_ORIGEN": "local",
                        "DATOS_LOCAL": str(RAIZ / "data" / "clean" / "ventas_gamer_house_clean.csv")})
     sys.path.insert(0, str(RAIZ / "services" / "modelos"))
+    import hashlib
+    import json
+    os.environ["API_KEYS_SHA256"] = json.dumps({"tablero": hashlib.sha256(b"llave-tablero").hexdigest()})
     import app as app_modelos
-    with TestClient(app_modelos.app) as c:
+    with TestClient(app_modelos.app, headers={"X-API-Key": "llave-tablero"}) as c:
         yield c
 
 
@@ -45,3 +48,10 @@ def test_clasificar(cliente):
 
 def test_modelos(cliente):
     assert "pronostico" in cliente.get("/modelos").json()
+
+
+
+def test_e4_sin_llave_no_entrega_pronosticos(cliente):
+    anonimo = TestClient(cliente.app)
+    assert anonimo.get("/pronostico", params={"dias": 7}).status_code == 401
+    assert anonimo.get("/health").status_code == 200

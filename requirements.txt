@@ -18,5 +18,10 @@ pytest
 httpx
 # Prueba de carga de E3
 locust
+# E4: red recurrente (LSTM/GRU) del notebook; versión CPU: pip install torch --index-url https://download.pytorch.org/whl/cpu
+torch
+# E4: auditoría de dependencias y de la infraestructura como código
+pip-audit
+checkov
 # Opcional: verificación cruzada de ADF/ACF/PACF en el notebook de E2
 statsmodels

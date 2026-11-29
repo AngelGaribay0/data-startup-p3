@@ -11,3 +11,6 @@ data:
   DATOS_ORIGEN: s3               # el histórico limpio se lee de s3://<bucket>/clean/
   DATOS_TTL: "300"
   MODELOS_API_URL: http://modelos:8001   # DNS interno del Service "modelos"
+  # E4: la demo en kind corre sin llaves; en AWS (Terraform) la autenticación va encendida y las llaves
+  # viven en Secrets Manager. Para encenderla aquí: API_AUTH "on" + un Secret con API_KEYS_SHA256 y MODELOS_API_KEY.
+  API_AUTH: "off"

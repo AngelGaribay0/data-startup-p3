@@ -1,0 +1,4 @@
+# gitleaks 8.21.2 sobre TODO el historial de Git (todas las ramas, commits desde E0)
+$ gitleaks git . --redact
+5:50PM INF 26 commits scanned.
+5:50PM INF no leaks found

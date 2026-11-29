@@ -1,0 +1,9 @@
+# DESPUÉS: mínimos de E4 por servicio
+# pip-audit 2.10.1 sobre las versiones MÍNIMAS que permiten los requirements.txt
+
+  [ingesta] paquetes auditados: 16
+  [modelos] paquetes auditados: 15
+  [tablero] paquetes auditados: 36
+  [worker] paquetes auditados: 1
+
+TOTAL de vulnerabilidades conocidas: 0

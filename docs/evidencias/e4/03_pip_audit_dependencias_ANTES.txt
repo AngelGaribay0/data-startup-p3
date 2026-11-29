@@ -1,0 +1,12 @@
+# ANTES: mínimos de E3 (fastapi>=0.110, python-multipart>=0.0.9, requests>=2.31, streamlit>=1.50, python-dotenv>=1.0)
+# pip-audit 2.10.1 sobre las versiones MÍNIMAS que permiten los requirements.txt
+
+  [todos los servicios] python-multipart==0.0.9: 14 vulnerabilidades (PYSEC-2026-1851, PYSEC-2026-1852, PYSEC-2026-3038, PYSEC-2026-3039 …)
+  [todos los servicios] requests==2.31.0: 6 vulnerabilidades (PYSEC-2026-1873, PYSEC-2026-1872, PYSEC-2026-2275, PYSEC-2026-1873 …)
+  [todos los servicios] streamlit==1.50.0: 4 vulnerabilidades (PYSEC-2026-2285, PYSEC-2026-212, PYSEC-2026-2285, PYSEC-2026-212)
+  [todos los servicios] python-dotenv==1.0.0: 2 vulnerabilidades (PYSEC-2026-2270, PYSEC-2026-2270)
+  [todos los servicios] pillow==11.3.0: 76 vulnerabilidades (PYSEC-2026-2249, PYSEC-2026-2250, PYSEC-2026-165, PYSEC-2026-2251 …)
+  [todos los servicios] starlette==0.36.3: 14 vulnerabilidades (PYSEC-2026-1943, PYSEC-2026-1941, PYSEC-2026-161, PYSEC-2026-161 …)
+  [todos los servicios] paquetes auditados: 46
+
+TOTAL de vulnerabilidades conocidas: 116

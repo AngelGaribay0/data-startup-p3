@@ -1,0 +1,26 @@
+# DESPUÉS (Terraform de E4)
+# checkov 3.4.11 · framework terraform
+Pasan: 259   Fallan: 30
+
+Reglas que fallan (veces):
+  CKV2_AWS_10    x1  Ensure CloudTrail trails are integrated with CloudWatch Logs
+  CKV2_AWS_28    x1  Ensure public facing ALB are protected by WAF
+  CKV2_AWS_57    x3  Ensure Secrets Manager secrets should have automatic rotation enabled
+  CKV2_AWS_61    x2  Ensure that an S3 bucket has a lifecycle configuration
+  CKV2_AWS_62    x2  Ensure S3 buckets should have event notifications enabled
+  CKV_AWS_109    x1  Ensure IAM policies does not allow permissions management / resource exposure without constraints
+  CKV_AWS_111    x1  Ensure IAM policies does not allow write access without constraints
+  CKV_AWS_115    x1  Ensure that AWS Lambda function is configured for function-level concurrent execution limit
+  CKV_AWS_116    x1  Ensure that AWS Lambda function is configured for a Dead Letter Queue(DLQ)
+  CKV_AWS_117    x1  Ensure that AWS Lambda function is configured inside a VPC
+  CKV_AWS_144    x2  Ensure that S3 bucket has cross-region replication enabled
+  CKV_AWS_150    x1  Ensure that Load Balancer has deletion protection enabled
+  CKV_AWS_18     x2  Ensure the S3 bucket has access logging enabled
+  CKV_AWS_252    x1  Ensure CloudTrail defines an SNS Topic
+  CKV_AWS_272    x1  Ensure AWS Lambda function is configured to validate code-signing
+  CKV_AWS_338    x3  Ensure CloudWatch log groups retains logs for at least 1 year
+  CKV_AWS_356    x1  Ensure no IAM policies documents allow "*" as a statement's resource for restrictable actions
+  CKV_AWS_378    x2  Ensure AWS Load Balancer doesn't use HTTP protocol
+  CKV_AWS_394    x1  Ensure aws_availability_zones data source pins zone identity so its result set does not silently expand when AWS adds an Availability Zone
+  CKV_AWS_50     x1  X-Ray tracing is enabled for Lambda
+  CKV_AWS_91     x1  Ensure the ELBv2 (Application/Network) has access logging enabled

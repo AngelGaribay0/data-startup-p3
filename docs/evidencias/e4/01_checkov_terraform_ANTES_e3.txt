@@ -1,0 +1,32 @@
+# ANTES (Terraform de E3)
+# checkov 3.4.11 · framework terraform
+Pasan: 117   Fallan: 43
+
+Reglas que fallan (veces):
+  CKV2_AWS_20    x1  Ensure that ALB redirects HTTP requests into HTTPS ones
+  CKV2_AWS_28    x1  Ensure public facing ALB are protected by WAF
+  CKV2_AWS_61    x1  Ensure that an S3 bucket has a lifecycle configuration
+  CKV2_AWS_62    x1  Ensure S3 buckets should have event notifications enabled
+  CKV_AWS_103    x3  Ensure that load balancer is using at least TLS 1.2
+  CKV_AWS_115    x1  Ensure that AWS Lambda function is configured for function-level concurrent execution limit
+  CKV_AWS_116    x1  Ensure that AWS Lambda function is configured for a Dead Letter Queue(DLQ)
+  CKV_AWS_117    x1  Ensure that AWS Lambda function is configured inside a VPC
+  CKV_AWS_131    x1  Ensure that ALB drops HTTP headers
+  CKV_AWS_136    x4  Ensure that ECR repositories are encrypted using KMS
+  CKV_AWS_144    x1  Ensure that S3 bucket has cross-region replication enabled
+  CKV_AWS_145    x1  Ensure that S3 buckets are encrypted with KMS by default
+  CKV_AWS_150    x1  Ensure that Load Balancer has deletion protection enabled
+  CKV_AWS_158    x2  Ensure that CloudWatch Log Group is encrypted by KMS
+  CKV_AWS_173    x1  Check encryption settings for Lambda environmental variable
+  CKV_AWS_18     x1  Ensure the S3 bucket has access logging enabled
+  CKV_AWS_2      x3  Ensure ALB protocol is HTTPS
+  CKV_AWS_23     x2  Ensure every security group and rule has a description
+  CKV_AWS_272    x1  Ensure AWS Lambda function is configured to validate code-signing
+  CKV_AWS_333    x1  Ensure ECS services do not have public IP addresses assigned to them automatically
+  CKV_AWS_338    x2  Ensure CloudWatch log groups retains logs for at least 1 year
+  CKV_AWS_378    x3  Ensure AWS Load Balancer doesn't use HTTP protocol
+  CKV_AWS_382    x2  Ensure no security groups allow egress from 0.0.0.0:0 to port -1
+  CKV_AWS_50     x1  X-Ray tracing is enabled for Lambda
+  CKV_AWS_51     x4  Ensure ECR Image Tags are immutable
+  CKV_AWS_65     x1  Ensure container insights are enabled on ECS cluster
+  CKV_AWS_91     x1  Ensure the ELBv2 (Application/Network) has access logging enabled

@@ -29,7 +29,7 @@ Negocio ─► ALB :8000 ─► Ingesta (Fargate) ─► S3 raw/ + SQS FIFO ─�
 Dueño   ─► ALB :80   ─► Tablero v3 (Fargate) ─► API de modelos (Fargate, 1-4 tareas) ─► /pronostico /clasificar
 ```
 
-Detalle de cada etapa: [`E2-cimientos.md`](docs/E2-cimientos.md) · [`E3-produccion.md`](docs/E3-produccion.md).
+Detalle de cada etapa: [`E2-cimientos.md`](docs/E2-cimientos.md) · [`E3-produccion.md`](docs/E3-produccion.md) · [`E4-blindaje.md`](docs/E4-blindaje.md).
 
 | Pieza | Estado | Entregable |
 | :--- | :--- | :--- |
@@ -49,7 +49,12 @@ Detalle de cada etapa: [`E2-cimientos.md`](docs/E2-cimientos.md) · [`E3-producc
 | SARIMAX con banda de confianza y clasificador de días de alta demanda | ✅ | E3 |
 | API de modelos (`/pronostico`, `/clasificar`) y tablero v3 | ✅ | E3 |
 | Panel del negocio rediseñado para el dueño (gráficas simples, pestañas, recomendaciones) | ✅ | Retroalimentación E3 |
-| Blindaje (IAM mínimo, KMS, VPC, CloudTrail) | ⏳ | E4 |
+| Red privada (VPC propia, solo 443 HTTPS, tareas sin IP pública) | ✅ | E4 |
+| Cifrado con KMS propio, TLS 1.2/1.3, llaves en Secrets Manager, CloudTrail | ✅ | E4 |
+| API con llave por cliente y límite de peticiones (401/429) | ✅ | E4 |
+| Reglas de validación en la ingesta (rechaza registros imposibles) | ✅ | E4 |
+| Auditoría (checkov, pip-audit, gitleaks) con 10 hallazgos corregidos y matriz de riesgos | ✅ | E4 |
+| Backtesting walk-forward, LSTM/GRU vs ARIMA y cadena de Markov del inventario | ✅ | E4 |
 
 ## Datos
 
@@ -72,6 +77,7 @@ data-startup-p3/
 │   ├── E1-dashboard.md                        # Reporte de limpieza, KPIs, FFT y recomendaciones
 │   ├── E2-cimientos.md                        # Arquitectura, BD, API, cola, IAM, series de tiempo y regresión
 │   ├── E3-produccion.md                       # Contenedores, k8s, Lambda, autoescalado, Terraform, SARIMA y clasificador
+│   ├── E4-blindaje.md                         # Red, cifrado, secretos, API protegida, auditoría, riesgos y validación
 │   └── captura_alerta.png                     # Evidencia de la alerta de presupuesto
 ├── data/
 │   └── sample/
@@ -80,7 +86,8 @@ data-startup-p3/
 ├── notebooks/
 │   ├── Avance1_Proyecto_Integrador_EDA.ipynb  # Auditoría, limpieza, EDA y validación FFT
 │   ├── E2_Series_de_Tiempo_y_Regresion.ipynb  # Descomposición, ADF, ACF/PACF, regresión a mano vs sklearn
-│   └── E3_SARIMA_y_Clasificacion.ipynb        # Justificación p,d,q, validación, pronóstico y clasificadores
+│   ├── E3_SARIMA_y_Clasificacion.ipynb        # Justificación p,d,q, validación, pronóstico y clasificadores
+│   └── E4_Validacion_LSTM_Markov.ipynb        # Backtesting, LSTM/GRU vs ARIMA, Markov, deriva y envenenamiento
 ├── models/                                    # Modelos versionados (pronostico/vN, clasificador/vN, registro.json)
 ├── services/
 │   ├── ingesta/main.py                        # API FastAPI: CSV/JSON → S3 raw/ + evento SQS
@@ -99,7 +106,7 @@ data-startup-p3/
 │   ├── aws/politicas/                         # Políticas IAM de mínimo privilegio
 │   ├── db/schema.sql · roles.sql              # Esquema PostgreSQL y usuarios de BD
 │   ├── ec2/instalar_vm.sh · gh-*.service      # Instalación en la VM y servicios systemd
-│   └── terraform/                             # IaC de E3 + desplegar.sh (prueba de fuego destroy/apply)
+│   └── terraform/                             # IaC blindada (E4): VPC, KMS, secretos, CloudTrail, ALB 443 + desplegar.sh
 ├── k8s/                                       # Manifiestos de Kubernetes (Deployment, Service, HPA) para kind
 ├── docker-compose.yml                         # Todo el sistema en local con un comando
 └── tests/                                     # Pruebas unitarias + tests/carga (Locust)

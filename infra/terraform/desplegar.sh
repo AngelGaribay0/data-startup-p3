@@ -16,7 +16,12 @@ TAG="${TAG:-e4-$(date -u +%Y%m%d%H%M)}"
 
 echo "▶ Fase 1/4: red, KMS, secretos, CloudTrail, bucket, colas, IAM y ECR (etiqueta $TAG)"
 terraform -chdir="$TF" init -input=false
-terraform -chdir="$TF" apply -var desplegar_computo=false -var imagen_tag="$TAG"
+# Si el cómputo ya existe (redespliegue), la fase 1 NO lo apaga: solo se aplican la base y luego las imágenes nuevas
+if terraform -chdir="$TF" state list 2>/dev/null | grep -q '^aws_ecs_service\.'; then
+  echo "  (el cómputo ya existe: se conserva y se actualiza en la fase 3)"
+else
+  terraform -chdir="$TF" apply -var desplegar_computo=false -var imagen_tag="$TAG"
+fi
 
 REGION="$(terraform -chdir="$TF" output -raw region)"
 REGISTRO="$(terraform -chdir="$TF" output -raw ecr_registro)"

@@ -13,7 +13,7 @@ Entrega: 30 de noviembre de 2026 · Cubre: Nube unidad 4 (4.1 a 4.4) y Analític
 | Red y cortafuegos (20) | §2, `infra/terraform/vpc.tf`, `ecs.tf` | VPC propia; solo el ALB es público y solo abre 443; tareas en subredes privadas sin IP pública |
 | Cifrado y secretos (25) | §3, `kms.tf`, `secretos.tf`, `tls.tf` | KMS propio con rotación en S3, SQS, bitácoras, ECR, Lambda y secretos; TLS 1.2/1.3; llaves en Secrets Manager |
 | Protección del API (10) | §4, `services/comun/seguridad.py` | Llave por cliente (`X-API-Key`, se guarda solo su hash) y límite por cliente (429), probados |
-| Auditoría (30) | §5, `docs/evidencias/e4/` | 10 hallazgos con antes y después: checkov 43 → 30 fallas, pip-audit 116 → 0 vulnerabilidades, gitleaks 0 |
+| Auditoría (30) | §5, `docs/evidencias/e4/` | 12 hallazgos con antes y después (2 encontrados en la prueba en vivo; 11 corregidos, 1 aceptado): checkov 43 → 30 fallas, pip-audit 116 → 0 vulnerabilidades, gitleaks 0 |
 | Matriz de riesgos (15) | §6 | 14 riesgos (4 de IA) con probabilidad × impacto y mitigación concreta |
 | Backtesting (35) | §7, notebook E4 | SARIMAX vence al ingenuo estacional: −20.5 % MAE, 18 de 26 semanas (p = 0.038) |
 | Modelo recurrente (25) | §7 | LSTM y GRU vencen al ARIMA clásico (3 a 6 % menos MAE) pero no al SARIMAX |
@@ -154,7 +154,8 @@ acordar una llave de sesión simétrica.
 
 * *Token bucket* en memoria: **60 peticiones por minuto por cliente** en la ingesta y 600 en modelos (el tablero
   hace varias consultas por visita). Al pasarse → **429** con `Retry-After`.
-* Los intentos con llave inválida se limitan **por IP** (10 por minuto) contra la fuerza bruta.
+* Los intentos con llave inválida se limitan **por IP** (10 por minuto) contra la fuerza bruta. Detrás del ALB se
+  usa la IP real del cliente (última de `X-Forwarded-For`, que escribe el ALB; hallazgo H11).
 * Cada contenedor corre con un solo proceso de uvicorn para que el conteo sea exacto; el autoescalado (máximo 4
   tareas) acota el tope global y el costo.
 
@@ -211,12 +212,33 @@ políticas de IAM y CloudTrail. Resultados crudos en `docs/evidencias/e4/`.
 | **H6** | La ingesta **aceptaba registros imposibles** y el worker los "arreglaba" (25 en el histórico) | Alto (IA): envenenamiento de datos | 10 reglas que rechazan antes de `raw/`; rechazos auditables en `rechazados/` | Notebook §5: pronóstico ×32 con datos falsos → rechazados |
 | **H7** | `requirements.txt` permitían versiones con **116 vulnerabilidades conocidas** (python-multipart, starlette, Pillow, requests, streamlit, python-dotenv) | Medio: una construcción con caché o un mirror viejo las instalaría | Mínimos subidos a las versiones corregidas y probadas | `03_pip_audit…ANTES` 116 → `04_…DESPUES` **0** |
 | **H8** | Etiquetas de ECR **mutables**: en E3 la imagen `modelos:e3` se sobrescribió con otra del mismo nombre | Medio: alguien podría sustituir una imagen sin que se note | `IMMUTABLE` + etiqueta nueva por despliegue (`e4-AAAAMMDDhhmm`) | CKV_AWS_51 ×4 → 0 |
-| **H9** | **RDS de E2 sin cifrado** en reposo (`StorageEncrypted = False`) | Medio: un snapshot o disco expuesto revelaría las ventas | Copia cifrada con KMS vía snapshot (`infra/aws/cifrar_rds_e2.sh`) | E2 captura 12 → salida del script |
-| **H10** | **Sin bitácora de auditoría** propia (sin CloudTrail configurado por el proyecto) | Medio: no se podría investigar un incidente | CloudTrail **multirregión**, validación de integridad, cifrado KMS y eventos de datos del bucket; además *flow logs* y Container Insights | CKV_AWS_65 → 0 · `cloudtrail.tf` |
+| **H9** | **RDS de E2 sin cifrado** en reposo (`StorageEncrypted = False`) | Medio: un snapshot o disco expuesto revelaría las ventas | Snapshot → copia cifrada con una llave KMS del equipo (`alias/gamer-house-rds`, rotación anual) → instancia nueva `gamer-house-db-cifrada`, privada (`infra/aws/cifrar_rds_e2.sh`) | `10b` (`StorageEncrypted False`) → `12_rds_e2_ANTES…DESPUES…jpg` (**True**, llave KMS, no pública) |
+| **H10** | **Sin bitácora de auditoría** propia (sin CloudTrail configurado por el proyecto) | Medio: no se podría investigar un incidente | CloudTrail **multirregión**, validación de integridad, cifrado KMS y eventos de datos del bucket; además *flow logs* y Container Insights | CKV_AWS_65 → 0 · `cloudtrail.tf` · `10_…en_vivo.jpg` (CloudTrail registró cada lectura de llaves) |
+| **H11** | *Encontrado en la prueba en vivo:* detrás del ALB la API veía **la IP del balanceador** en vez de la del cliente: 13 intentos con llaves inventadas dieron 13 × 401 y nunca 429 | Alto: la defensa contra fuerza bruta no servía y, al activarse, bloquearía **a todos** los clientes a la vez | El límite por IP usa la IP real que el ALB añade al final de `X-Forwarded-For` (solo con `DETRAS_DE_PROXY=1`, para que nadie la falsifique sin proxy) | `08_red_tls_y_api…` antes → `13_fuerza_bruta_DESPUES…` · prueba `test_detras_del_balanceador_se_limita_la_ip_real_del_cliente` |
+| **H12** | *Escaneo de ECR en vivo:* la imagen base de AWS Lambda (Amazon Linux 2023) trae **4 CVE altas** en `rpm`/`rpm-libs` y 6 medias en `sqlite-libs`; las imágenes de ingesta, modelos y tablero solo 1 media | Bajo en la práctica: `rpm` es el gestor de paquetes y el código del worker nunca lo ejecuta ni usa SQLite | Se añadió `dnf upgrade` al construir; **Amazon todavía no publica la versión corregida**, así que el conteo no bajó. Se acepta el riesgo con monitoreo: el escaneo corre en cada imagen y la actualización entra sola en el siguiente despliegue | `11_…ANTES.jpg` → `11b_…DESPUES` (4 altas siguen: pendiente del proveedor) |
+
+### 5.1 Evidencia en vivo (despliegue del 29/nov/2026, `docs/evidencias/e4/07` a `14`)
+
+| Control | Prueba | Resultado |
+|---|---|---|
+| Solo 443 | Conexión TCP a 443, 80, 8000, 8001, 8501 y 22 del ALB | Solo **443 abierto**; HTTP sin TLS no responde |
+| TLS | `openssl s_client` | **TLS 1.3** (`TLS_AES_128_GCM_SHA256`); TLS 1.1 **rechazado** |
+| Autenticación | Sin llave, llave inventada, llave de otra API | **401** con `WWW-Authenticate: ApiKey` en los tres casos |
+| Uso legítimo | Corte real con la llave del mostrador; pronóstico con la llave del tablero | **202** y **200** |
+| Envenenamiento | 1 fila válida + 4 imposibles (fecha futura, 03:00 h con 999 unidades, precio $99,999, producto inventado) | **202 con 4 rechazos** y su motivo (R2, R3+R6, R7, R4); solo la válida llega a `raw/` |
+| Límite por cliente | 62 peticiones del mostrador en < 1 min | 60 pasan, la 61 y 62 → **429** |
+| Fuerza bruta (H11) | 14 llaves inventadas desde la misma IP | Antes: 14 × 401. Después: 10 × 401 y **429** con `Retry-After`; otra IP sigue en 401 y el tablero en 200 |
+| Cifrado | KMS, S3, SQS, secretos, CloudTrail, ECR, Lambda | Todo con `alias/gamer-house-datos` (CMK propia, rotación anual); el bucket niega `aws:SecureTransport = false` |
+| Red privada | `assignPublicIp` de los 3 servicios | `DISABLED` |
+| Auditoría | CloudTrail multirregión + validación de integridad, `IsLogging = True` | Registró cada `GetSecretValue` con fecha y usuario |
+| Imágenes | ECR | `IMMUTABLE`, KMS, escaneo al subir (hallazgo H12) |
 
 **Revisión de IAM:** cada servicio tiene su propio rol con acciones y recursos acotados (`raw/*` solo escritura
 para la ingesta, `clean/*` solo lectura para el tablero, un secreto por rol). La prueba de mínimo privilegio de E2
 lo demostró en AWS (captura E2-11: todo lo ajeno da *AccessDenied*). E4 añade la condición `kms:ViaService`.
+**Revisión de cuentas** (reporte de credenciales de IAM, captura `10b`): la cuenta raíz **tiene MFA y no tiene
+llaves de acceso**; el único usuario (`admin_25460312`) tiene MFA activo y su llave se rotó el 27/oct/2026. En la
+cuenta solo existen los roles del proyecto (`gamer-house-*`), uno por servicio.
 Checkov marca la política de la llave KMS (`kms:*` para la cuenta), pero AWS **la exige**: sin ella nadie podría
 volver a administrar la llave.
 
@@ -246,7 +268,7 @@ volver a administrar la llave.
 | R7 | Certificado autofirmado: advertencia del navegador y posible suplantación si el usuario la ignora | 3 | 3 | 9 Medio | Dominio propio + certificado gratuito de ACM (`certificado_arn`); el tablero valida el certificado exacto | Pendiente (sin dominio) |
 | R8 | Costos descontrolados (NAT, ALB, ataque de "billetera") | 3 | 3 | 9 Medio | Presupuesto de AWS con alerta, máximo de tareas, `terraform destroy` al terminar cada demo | Mitigado |
 | R9 | Punto único de falla: un solo NAT y una región | 2 | 3 | 6 Medio | Aceptado por costo; producción: un NAT por zona o *endpoints* de VPC | Aceptado |
-| R10 | Credenciales de AWS del equipo comprometidas (en E2 un token de GitHub quedó visible en la pantalla de CloudShell) | 2 | 5 | 10 Alto | Revocar el token, MFA en la cuenta raíz y en el usuario IAM, CloudTrail para detectar uso extraño | Pendiente: confirmar revocación del token y MFA |
+| R10 | Credenciales de AWS del equipo comprometidas (en E2 un token de GitHub quedó visible en la pantalla de CloudShell) | 2 | 5 | 10 Alto | Revocar el token, MFA en la cuenta raíz y en el usuario IAM, CloudTrail para detectar uso extraño | MFA confirmado en raíz y usuario (reporte de credenciales); falta confirmar la revocación del token |
 | R11 | Vulnerabilidades nuevas en dependencias o imágenes | 4 | 3 | **12 Alto** | Escaneo de ECR al subir, pip-audit antes de cada entrega, mínimos de versión probados | Mitigado con procedimiento |
 | R12 | Borrado o corrupción accidental de datos | 2 | 4 | 8 Medio | Versionado en S3, `clean/` se reconstruye desde `raw/`, `force_destroy` solo en la demo | Mitigado |
 | R13 | La Lambda corre fuera de la VPC | 2 | 2 | 4 Bajo | Solo habla con S3 y SQS por HTTPS con un rol mínimo; meterla a la VPC cuando acceda a una base de datos | Aceptado |
@@ -329,4 +351,7 @@ bash infra/aws/cifrar_rds_e2.sh                                                 
 terraform -chdir=infra/terraform destroy                                         # costo cero al terminar
 ```
 
-Pruebas locales: `python -m pytest -q` (80 pruebas). Evidencias de AWS en `docs/evidencias/e4/`.
+En **CloudShell** el disco personal es de 1 GB: antes de `terraform init` hay que usar `export TF_DATA_DIR=/tmp/tfdata`,
+y si el bucket de E2 ya existe, adoptarlo con `terraform import aws_s3_bucket.datalake gamer-house-colima-datalake`.
+
+Pruebas locales: `python -m pytest -q` (81 pruebas). Evidencias de AWS en `docs/evidencias/e4/`.

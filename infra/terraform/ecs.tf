@@ -28,6 +28,7 @@ locals {
       S3_BUCKET_NAME      = aws_s3_bucket.datalake.bucket
       SQS_QUEUE_URL       = aws_sqs_queue.ingesta.url
       ROOT_PATH           = "/ingesta"
+      DETRAS_DE_PROXY     = "1" # el límite por IP usa la IP real (X-Forwarded-For del ALB)
       API_KEYS_SECRET_ARN = aws_secretsmanager_secret.hashes["ingesta"].arn
       LIMITE_POR_MINUTO   = tostring(var.limite_por_minuto)
     }
@@ -38,6 +39,7 @@ locals {
       DATOS_ORIGEN        = "s3"
       DATOS_TTL           = "120"
       ROOT_PATH           = "/modelos"
+      DETRAS_DE_PROXY     = "1" # el límite por IP usa la IP real (X-Forwarded-For del ALB)
       API_KEYS_SECRET_ARN = aws_secretsmanager_secret.hashes["modelos"].arn
       LIMITE_POR_MINUTO   = tostring(var.limite_por_minuto * 10) # el tablero hace varias consultas por visita
     }

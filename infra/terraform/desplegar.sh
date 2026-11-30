@@ -29,6 +29,9 @@ construir() {  # $1 = repositorio, $2 = Dockerfile
   # linux/amd64 porque Fargate y la Lambda corren en x86_64; --provenance=false porque Lambda no acepta índices OCI
   docker build --platform linux/amd64 --provenance=false -f "$RAIZ/$2" -t "$destino" "$RAIZ"
   docker push "$destino"
+  # CloudShell guarda las capas con el driver vfs (copias completas): se borra cada imagen ya subida
+  docker image rm "$destino" >/dev/null 2>&1 || true
+  docker builder prune -af >/dev/null 2>&1 || true
 }
 construir ingesta services/ingesta/Dockerfile
 construir modelos services/modelos/Dockerfile

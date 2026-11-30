@@ -155,6 +155,23 @@ def test_fuerza_bruta_de_llaves_se_bloquea_por_ip(api):
     assert codigos[:10] == [401] * 10 and codigos[10:] == [429, 429]
 
 
+def test_detras_del_balanceador_se_limita_la_ip_real_del_cliente(api, monkeypatch):
+    """Hallazgo en vivo: detrás del ALB todos los clientes llegaban con la IP del balanceador."""
+    main, _ = api
+    monkeypatch.setattr(main.guardia, "detras_de_proxy", True)
+    alb = "10.40.0.15"  # el ALB agrega la IP real al final de X-Forwarded-For
+    atacante = TestClient(main.app, headers={"X-API-Key": "adivinando", "X-Forwarded-For": f"1.2.3.4, 201.0.0.7"})
+    codigos = [atacante.post("/ventas", json={"ventas": []}).status_code for _ in range(11)]
+    assert codigos[-1] == 429
+    # Otro cliente detrás del mismo ALB no queda bloqueado por culpa del atacante
+    otro = TestClient(main.app, headers={"X-API-Key": "otra", "X-Forwarded-For": "189.0.0.9"})
+    assert otro.post("/ventas", json={"ventas": []}).status_code == 401
+    # Sin DETRAS_DE_PROXY el encabezado se ignora (no se puede falsificar para evadir el límite)
+    monkeypatch.setattr(main.guardia, "detras_de_proxy", False)
+    assert main.guardia.ip_de(type("R", (), {"headers": {"x-forwarded-for": "9.9.9.9"},
+                                             "client": type("C", (), {"host": alb})()})()) == alb
+
+
 def test_sin_llaves_configuradas_falla_cerrada(api, monkeypatch):
     main, cliente = api
     monkeypatch.setattr(main.guardia, "_hashes", {})

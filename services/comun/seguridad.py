@@ -65,8 +65,19 @@ class Guardia:
         self.activa = os.getenv("API_AUTH", "on").lower() not in ("off", "0", "false", "no")
         self.por_cliente = Limitador(int(os.getenv("LIMITE_POR_MINUTO", "60")))
         self.fallidos = Limitador(int(os.getenv("LIMITE_FALLIDOS_POR_MINUTO", "10")))
+        # Detrás del balanceador request.client es la IP del ALB, no la del cliente. El ALB AÑADE la IP real al
+        # final de X-Forwarded-For; solo se confía en ese encabezado si DETRAS_DE_PROXY=1 (las tareas solo aceptan
+        # tráfico del ALB). Sin proxy no se usa: un atacante podría falsificarlo para evadir el límite.
+        self.detras_de_proxy = os.getenv("DETRAS_DE_PROXY", "0").lower() in ("1", "on", "true", "si", "sí")
         self._hashes: dict[str, str] | None = None
         self._cargado_en = 0.0
+
+    def ip_de(self, request: Request) -> str:
+        if self.detras_de_proxy:
+            reenviada = request.headers.get("x-forwarded-for", "")
+            if reenviada.strip():
+                return reenviada.split(",")[-1].strip()    # la última la escribe el ALB; las anteriores, el cliente
+        return request.client.host if request.client else "desconocida"
 
     # ------------------------------------------------------------------ llaves
     def hashes(self) -> dict[str, str]:
@@ -100,7 +111,7 @@ class Guardia:
             ruta = ruta[len(prefijo):] or "/"
         if ruta in RUTAS_PUBLICAS or not self.activa:
             return None
-        ip = request.client.host if request.client else "desconocida"
+        ip = self.ip_de(request)
         try:
             hashes = self.hashes()
         except Exception as e:                           # sin acceso al secreto: falla cerrada

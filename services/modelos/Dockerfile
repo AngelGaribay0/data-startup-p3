@@ -6,10 +6,12 @@ WORKDIR /app/services/modelos
 COPY services/modelos/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY services/modelos/*.py ./
-COPY services/comun/*.py ./   # E4: autenticación y límite de peticiones
+# E4: autenticación y límite de peticiones
+COPY services/comun/*.py ./
 COPY models/ /app/models/
 RUN useradd --create-home --uid 10001 app
 USER app
 EXPOSE 8001
 HEALTHCHECK --interval=30s --timeout=3s CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')"
-CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8001", "--workers", "1"]  # E4: el límite por cliente vive en memoria; se escala con tareas
+# E4: el límite por cliente vive en memoria; se escala con tareas
+CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8001", "--workers", "1"]

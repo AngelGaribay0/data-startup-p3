@@ -1,6 +1,9 @@
 # Worker serverless (AWS Lambda con imagen de contenedor; pandas no cabe en un .zip de 250 MB)
 #   docker build -f services/worker/Dockerfile.lambda -t gamer-house/worker-lambda .
 FROM public.ecr.aws/lambda/python:3.13
+# E4 (hallazgo del escaneo de ECR): la imagen base traía rpm/rpm-libs y sqlite-libs con CVE altas y medias;
+# se actualizan los paquetes del sistema al construir
+RUN if command -v dnf >/dev/null; then dnf -y upgrade && dnf clean all; else microdnf -y upgrade && microdnf clean all; fi
 COPY services/worker/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY services/worker/*.py ${LAMBDA_TASK_ROOT}/

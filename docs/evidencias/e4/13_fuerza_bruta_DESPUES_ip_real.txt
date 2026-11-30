@@ -1,0 +1,13 @@
+# E4 · H11 DESPUÉS: fuerza bruta de llaves contra el balanceador (2026-11-30 01:02 UTC), desde la computadora del equipo
+# Servicios ya en la definición de tarea nueva (rolloutState COMPLETED, DETRAS_DE_PROXY=1)
+
+## 14 intentos con llaves inventadas en menos de un minuto (límite: 10 fallidos por minuto por IP)
+401 401 401 401 401 401 401 401 401 401 429 429 429 429 
+
+## Encabezados del siguiente intento
+HTTP/2 429 
+retry-after: 3
+{"detail":"Demasiados intentos fallidos."}
+
+## La API de ingesta lleva su propio contador: este cliente aún no la ha atacado -> 401
+401

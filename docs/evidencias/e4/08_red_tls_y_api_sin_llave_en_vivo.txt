@@ -1,0 +1,36 @@
+# E4 · Pruebas en vivo contra el balanceador (2026-11-30 00:35 UTC) desde la computadora del equipo
+# ALB: gamer-house-alb-2095635503.us-east-1.elb.amazonaws.com
+
+## 1. Solo 443 está abierto (80, 8000, 8001 y 22 deben fallar)
+puerto 443: ABIERTO
+puerto 80: cerrado / sin respuesta
+puerto 8000: cerrado / sin respuesta
+puerto 8001: cerrado / sin respuesta
+puerto 8501: cerrado / sin respuesta
+puerto 22: cerrado / sin respuesta
+
+## 2. HTTP sin TLS no responde
+$ curl -m 8 http://gamer-house-alb-2095635503.us-east-1.elb.amazonaws.com/
+000
+(sin conexión: el puerto 80 no existe en el balanceador)
+
+## 3. TLS: protocolo y cifrado negociados
+subject=O = Gamer House Colima, CN = gamer-house-alb-2095635503.us-east-1.elb.amazonaws.com
+issuer=O = Gamer House Colima, CN = gamer-house-alb-2095635503.us-east-1.elb.amazonaws.com
+New, TLSv1.3, Cipher is TLS_AES_128_GCM_SHA256
+$ openssl s_client -tls1_1 (debe rechazarse)
+TLS 1.1 rechazado
+
+## 4. Prueba de vida pública (el balanceador la necesita)
+GET /ingesta/health -> {"status":"online","service":"ingesta-api","bucket_configurado":true,"cola_configurada":true}
+GET /modelos/health -> {"status":"online","service":"modelos-api"}
+
+## 5. Sin llave: 401
+POST /ingesta/ventas/csv sin X-API-Key -> 401 {"detail":"Falta una llave válida en el encabezado X-API-Key."}
+GET /modelos/pronostico sin X-API-Key -> 401 {"detail":"Falta una llave válida en el encabezado X-API-Key."}
+www-authenticate: ApiKey
+GET /modelos/pronostico con llave inventada -> 401 {"detail":"Falta una llave válida en el encabezado X-API-Key."}
+
+## 6. Fuerza bruta de llaves: 10 intentos fallidos por minuto por IP, luego 429
+401 401 401 401 401 401 401 401 401 401 401 401 401 
+HTTP/2 401 

@@ -1,4 +1,5 @@
 # Pruebas automáticas de E4 (protección del API, validación de datos, backtesting, Markov, red recurrente)
+# 2026-11-30 01:05 UTC · todo el proyecto: 81 passed, 6 warnings in 6.28s
 $ python -m pytest -v tests/test_ingesta.py tests/test_validacion_ingesta.py tests/test_api_modelos.py tests/test_backtesting.py
 tests/test_ingesta.py::test_health PASSED
 tests/test_ingesta.py::test_csv_valido_se_guarda_en_raw_y_se_encola PASSED
@@ -13,6 +14,7 @@ tests/test_ingesta.py::test_llave_incorrecta_responde_401 PASSED
 tests/test_ingesta.py::test_health_y_docs_son_publicos PASSED
 tests/test_ingesta.py::test_limite_de_peticiones_por_cliente PASSED
 tests/test_ingesta.py::test_fuerza_bruta_de_llaves_se_bloquea_por_ip PASSED
+tests/test_ingesta.py::test_detras_del_balanceador_se_limita_la_ip_real_del_cliente PASSED
 tests/test_ingesta.py::test_sin_llaves_configuradas_falla_cerrada PASSED
 tests/test_ingesta.py::test_registros_imposibles_se_rechazan_y_lo_valido_pasa PASSED
 tests/test_ingesta.py::test_si_todo_es_imposible_no_se_encola_nada PASSED
@@ -41,4 +43,4 @@ tests/test_backtesting.py::test_inventario_respeta_la_politica PASSED
 tests/test_backtesting.py::test_matriz_estimada_es_estocastica_y_cuenta_transiciones PASSED
 tests/test_backtesting.py::test_n_pasos_y_largo_plazo_coinciden PASSED
 tests/test_backtesting.py::test_red_recurrente_pronostica_h_dias PASSED
-============================== 41 passed in 3.41s ==============================
+======================== 42 passed, 6 warnings in 4.54s ========================

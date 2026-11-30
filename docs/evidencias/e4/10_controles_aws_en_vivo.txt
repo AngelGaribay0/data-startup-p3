@@ -1,0 +1,83 @@
+# E4 controles de AWS en vivo · Mon Nov 30 00:41:56 UTC 2026 (CloudShell, cuenta 493667572687, us-east-1)
+# Salida del archivo ~/ev/10_controles_aws_en_vivo.txt (capturas: 10_… y 10b_…)
+## KMS: llave propia [gestor, tipo, estado, rotación]
+CUSTOMER        SYMMETRIC_DEFAULT       Enabled
+arn:aws:kms:us-east-1:493667572687:key/2f28f0ff-4afa-4edf-b160-06b3f8582e7b     True    2027-11-30T00:15:49.821000+00:00        365
+## S3: cifrado por defecto y bloqueo público
+{
+    "ApplyServerSideEncryptionByDefault": {
+        "SSEAlgorithm": "aws:kms",
+        "KMSMasterKeyID": "arn:aws:kms:us-east-1:493667572687:key/2f28f0ff-4afa-4edf-b160-06b3f8582e7b"
+    },
+    "BucketKeyEnabled": true,
+    "BlockedEncryptionTypes": {
+        "EncryptionType": [
+            "SSE-C"
+        ]
+    }
+}
+PUBLICACCESSBLOCKCONFIGURATION  True    True    True    True
+## S3: política que niega todo sin TLS
+            "Sid": "SoloHTTPS",
+            "Effect": "Deny",
+                    "aws:SecureTransport": "false"
+## SQS cifrada con KMS
+ATTRIBUTES      arn:aws:kms:us-east-1:493667572687:key/2f28f0ff-4afa-4edf-b160-06b3f8582e7b
+## CloudTrail [multirregión, validación, llave KMS] y estado
+True    True    arn:aws:kms:us-east-1:493667572687:key/2f28f0ff-4afa-4edf-b160-06b3f8582e7b
+True    2026-11-30T00:41:51.554000+00:00
+## CloudTrail registró quién leyó las llaves (GetSecretValue)
+2026-11-30T00:38:59+00:00       admin_25460312
+2026-11-30T00:38:56+00:00       admin_25460312
+2026-11-30T00:36:37+00:00       bb4facdf271e48eaa630ab04822ef44b
+2026-11-30T00:36:36+00:00       16ea65e38b4b483a8a7251c454e41437
+#   (las dos últimas son las tareas de ECS: el rol de cada API leyendo su secreto de hashes al arrancar)
+## ECR [repositorio, etiquetas, cifrado, escaneo al subir]
+gamer-house/ingesta     IMMUTABLE       KMS     True
+gamer-house/worker-lambda       IMMUTABLE       KMS     True
+gamer-house/tablero     IMMUTABLE       KMS     True
+gamer-house/modelos     IMMUTABLE       KMS     True
+## ECR: hallazgos del escaneo de imágenes (e4-202611300021)
+ingesta: ["COMPLETE",{"MEDIUM":1,"UNDEFINED":1}]
+modelos: ["COMPLETE",{"MEDIUM":1,"UNDEFINED":1}]
+tablero: ["COMPLETE",{"MEDIUM":1,"UNDEFINED":1}]
+worker-lambda: ["COMPLETE",{"HIGH":4,"MEDIUM":6,"LOW":1}]
+## ECR: escaneo DESPUÉS de "dnf upgrade" en la imagen del worker (e4-202611300049)
+worker-lambda:e4-202611300021 ["COMPLETE",{"HIGH":4,"MEDIUM":6,"LOW":1}]
+worker-lambda:e4-202611300049 ["COMPLETE",{"HIGH":4,"MEDIUM":6,"LOW":1}]
+#   HIGH: CVE-2026-95520 y CVE-2026-95521 en rpm y rpm-libs 4.16.1.3-29.amzn2023.0.9; MEDIUM: 5 CVE en sqlite-libs 3.40.0
+#   Amazon Linux 2023 todavía no publica versiones corregidas → riesgo aceptado (H12)
+## ECS: las tareas no tienen IP pública
+ingesta assignPublicIp=DISABLED
+modelos assignPublicIp=DISABLED
+tablero assignPublicIp=DISABLED
+## Grupos de seguridad: [grupo, ¿salida?, protocolo, desde, hasta, CIDR, grupo origen/destino]
+default sg-011f941250df81fae
+gamer-house-alb sg-0fde5964c1102dd09
+gamer-house-tareas      sg-037e115c1deeff0b6
+sg-0fde5964c1102dd09    False   tcp     443     443     0.0.0.0/0       None
+sg-0fde5964c1102dd09    True    tcp     8501    8501    None    sg-037e115c1deeff0b6
+sg-0fde5964c1102dd09    True    tcp     8000    8000    None    sg-037e115c1deeff0b6
+sg-0fde5964c1102dd09    True    tcp     8001    8001    None    sg-037e115c1deeff0b6
+sg-037e115c1deeff0b6    True    tcp     443     443     0.0.0.0/0       None
+sg-037e115c1deeff0b6    False   tcp     8000    8000    None    sg-0fde5964c1102dd09
+sg-037e115c1deeff0b6    False   tcp     8001    8001    None    sg-0fde5964c1102dd09
+sg-037e115c1deeff0b6    False   tcp     8501    8501    None    sg-0fde5964c1102dd09
+#   El SG "default" de la VPC no tiene reglas (no aparece ninguna regla suya)
+## Secretos en Secrets Manager [nombre, llave KMS]
+gamer-house/hashes-llaves-modelos       arn:aws:kms:us-east-1:493667572687:key/2f28f0ff-4afa-4edf-b160-06b3f8582e7b
+gamer-house/llave-tablero       arn:aws:kms:us-east-1:493667572687:key/2f28f0ff-4afa-4edf-b160-06b3f8582e7b
+gamer-house/hashes-llaves-ingesta       arn:aws:kms:us-east-1:493667572687:key/2f28f0ff-4afa-4edf-b160-06b3f8582e7b
+gamer-house/llave-mostrador     arn:aws:kms:us-east-1:493667572687:key/2f28f0ff-4afa-4edf-b160-06b3f8582e7b
+## RDS de E2 [id, cifrado, pública] ANTES
+gamer-house-db  False   False
+## RDS de E2 DESPUÉS (infra/aws/cifrar_rds_e2.sh)
+gamer-house-db-cifrada  Cifrada=True  Llave=arn:aws:kms:us-east-1:493667572687:key/fd96bd30-2feb-4f85-bfbe-74db4cd7d70b  Publica=False
+## IAM: MFA en la cuenta raíz (1 = sí) y reporte de credenciales [usuario, contraseña activa, MFA, llave1 activa, última rotación llave1]
+1
+user,password_enabled,mfa_active,access_key_1_active,access_key_1_last_rotated
+<root_account>,true,true,false,N/A
+admin_25460312,true,true,true,2026-10-27T01:41:42Z
+## Roles del proyecto (uno por servicio, mínimo privilegio)
+gamer-house-ecs-ejecucion       gamer-house-flow-logs   gamer-house-tarea-ingesta       gamer-house-tarea-modelos
+gamer-house-tarea-tablero       gamer-house-vm-role     gamer-house-worker-lambda       gamer-house-worker-role
